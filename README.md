@@ -4,6 +4,21 @@ A 100% free, zero-backend **GTA VI Radio** audio-streaming Progressive Web App (
 
 ---
 
+## Current Status: What Was Done & Verified
+
+- **All 25 YouTube stations curated (`25/25` via oEmbed)** in `src/data/stations.ts` & `src/data/stations.json` (which `stations.ts` imports directly so duration updates flow into builds).
+- **Full static-audio engine & Vice City UI built** (`.opus` -> `.m4a` fallback, CORS-safe Web Audio `AnalyserNode`, 150ms static SFX, 24/7 live timestamp sync, Media Session API, 25-station desktop Radio Wheel, mobile drawer/bar, `SIGNAL LOST` recovery + optional YouTube Preview Fallback).
+- **Extraction & upload kit created** in `scripts/` (`extract_audio.py`, `r2-cors.json`, `upload_r2.ps1`, `upload_r2.sh`).
+- **PWA & Cloudflare Pages config built** (`vite.config.ts` with `vite-plugin-pwa`, SVG/PNG icons, `public/_headers`, `public/_redirects`, `.env.example`, `DEPLOYMENT.md`).
+- **Verified locally:**
+  - `npm run typecheck` (`tsc --noEmit`) — passed
+  - `npm test` (`vitest run`) — 2 files, 15/15 tests passed (jsdom mocks)
+  - `npm run build` (`vite build` + `PWA v2.0.0`) — passed, generated `dist/`
+  - Live `vite preview` browser check — confirmed Power On ignition, Radio Wheel tuning (`Station 21: Vice City FM`), live 24/7 offset, `SIGNAL LOST` state, and `R2 Setup` modal.
+- **Not yet run remotely:** `yt-dlp` extraction hit YouTube's anti-bot gate on the cloud host IP (`Sign in to confirm you're not a bot`), and Cloudflare R2 / Pages deployment awaits your Cloudflare account login/token.
+
+---
+
 ## What Was Built
 
 ### 1. Curated 25-Station Dataset
@@ -61,8 +76,11 @@ Then run the extractor from inside `gta-vi-radio/`:
 ```bash
 python scripts/extract_audio.py
 ```
-This downloads 50 static audio files (`.opus` + `.m4a` for all 25 stations) into `scripts/output_audio/` and updates exact track durations in `src/data/stations.json`.
-> Tip: Use `--skip-existing` to resume an interrupted run, or `--only 01,14` to test specific stations first.
+This downloads 50 static audio files (`.opus` + `.m4a` for all 25 stations) into `scripts/output_audio/` and updates exact track durations in `src/data/stations.json` (automatically picked up by `src/data/stations.ts` on the next build).
+> Tips:
+> - `extract_audio.py` automatically passes `--js-runtimes node` when Node.js is on your `PATH`.
+> - If YouTube asks to verify sign-in, pass `--cookies-from-browser chrome` (or `edge` / `firefox`) or `--cookies path/to/cookies.txt`.
+> - Use `--skip-existing` to resume an interrupted batch, or `--only 01,14` to test specific stations first.
 
 ### Step 2 — Upload Audio for Free ($0/month)
 
