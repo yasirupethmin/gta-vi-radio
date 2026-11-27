@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+:root {
+  --vice-bg: #090612;
+  --vice-surface: rgba(16, 11, 30, 0.72);
+  --vice-pink: #ff2e93;
+  --vice-cyan: #00f0ff;
+  --vice-amber: #ffb84d;
+  --vice-purple: #b967ff;
+  --vice-mint: #05ffa1;
+  --station-accent: #ff2e93;
+  --station-secondary: #00f0ff;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--vice-bg);
+    color: #f8f6ff;
+    font-family:
+      "Inter",
+      "SF Pro Display",
+      "Segoe UI",
+      system-ui,
+      -apple-system,
+      sans-serif;
+    overflow-x: hidden;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 46, 147, 0.35) rgba(9, 6, 18, 0.6);
+  }
+}
+
+/* Custom Vice City scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(9, 6, 18, 0.75);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--station-accent), var(--station-secondary));
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Glassmorphic surfaces */
+.vice-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(22, 15, 42, 0.78) 0%,
+    rgba(11, 8, 22, 0.88) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.vice-glass-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(12, 8, 24, 0.78) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* Subtle CRT / scanline overlay */
+.vice-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.028) 0px,
+    rgba(255, 255, 255, 0.028) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Synthwave perspective grid accent */
+.vice-grid-floor {
+  background-image:
+    linear-gradient(to right, rgba(255, 46, 147, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.14) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 85%, rgba(0, 0, 0, 0.85), transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 85%, rgba(0, 0, 0, 0.85), transparent 100%);
+}
+
+/* Dynamic ambient glow driven by active station colors */
+.vice-ambient-orb-primary {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--station-accent) 34%, transparent) 0%,
+    transparent 70%
+  );
+  transition: background 600ms ease;
+  animation: viceFloatSlow 12s ease-in-out infinite;
+}
+
+.vice-ambient-orb-secondary {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--station-secondary) 28%, transparent) 0%,
+    transparent 70%
+  );
+  transition: background 600ms ease;
+  animation: viceFloatSlowReverse 15s ease-in-out infinite;
+}
+
+/* Neon text & box glow utilities */
+.vice-text-gradient {
+  background: linear-gradient(90deg, #ff2e93 0%, #ffb84d 50%, #00f0ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vice-station-glow {
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--station-accent) 32%, transparent),
+    0 0 56px color-mix(in srgb, var(--station-secondary) 16%, transparent);
+}
+
+/* Custom neon range sliders */
+input[type="range"].vice-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].vice-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type="range"].vice-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid var(--station-accent);
+  box-shadow:
+    0 0 10px var(--station-accent),
+    0 0 18px color-mix(in srgb, var(--station-secondary) 65%, transparent);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+input[type="range"].vice-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+input[type="range"].vice-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type="range"].vice-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid var(--station-accent);
+  box-shadow:
+    0 0 10px var(--station-accent),
+    0 0 18px color-mix(in srgb, var(--station-secondary) 65%, transparent);
+  transition: transform 150ms ease;
+}
+
+/* Keyframes */
+@keyframes viceFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.06);
+  }
+}
+
+@keyframes viceFloatSlowReverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes viceSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vice-spin {
+  animation: viceSpinSlow 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vice-ambient-orb-primary,
+  .vice-ambient-orb-secondary,
+  .animate-vice-spin {
+    animation: none;
+  }
+}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#170a2e" />
+      <stop offset="55%" stop-color="#090612" />
+      <stop offset="100%" stop-color="#081b29" />
+    </linearGradient>
+    <linearGradient id="neonRim" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff2e93" />
+      <stop offset="50%" stop-color="#ffb84d" />
+      <stop offset="100%" stop-color="#00f0ff" />
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="256" y1="120" x2="256" y2="332" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb84d" />
+      <stop offset="55%" stop-color="#ff4b7d" />
+      <stop offset="100%" stop-color="#ff2e93" />
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="96" y1="256" x2="416" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00f0ff" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ff2e93" />
+    </linearGradient>
+    <clipPath id="sunClip">
+      <circle cx="256" cy="238" r="106" />
+    </clipPath>
+  </defs>
+
+  <!-- Rounded Vice City Badge -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" stroke="url(#neonRim)" stroke-width="10" />
+
+  <!-- Outer Dial Ring -->
+  <circle cx="256" cy="256" r="172" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="4" stroke-dasharray="14 10" />
+  <circle cx="256" cy="256" r="148" stroke="#ff2e93" stroke-opacity="0.45" stroke-width="3" />
+
+  <!-- Outrun Sunset Sun with Scanline Cutouts -->
+  <g clip-path="url(#sunClip)">
+    <rect x="140" y="128" width="232" height="224" fill="url(#sunGrad)" />
+    <rect x="140" y="248" width="232" height="10" fill="#090612" />
+    <rect x="140" y="272" width="232" height="14" fill="#090612" />
+    <rect x="140" y="300" width="232" height="18" fill="#090612" />
+  </g>
+
+  <!-- Radio Signal Waves / Equalizer Bars -->
+  <g stroke="url(#waveGrad)" stroke-linecap="round" stroke-width="12">
+    <line x1="146" y1="274" x2="146" y2="334" />
+    <line x1="176" y1="248" x2="176" y2="352" />
+    <line x1="206" y1="216" x2="206" y2="364" />
+    <line x1="236" y1="196" x2="236" y2="368" />
+    <line x1="266" y1="184" x2="266" y2="368" />
+    <line x1="296" y1="206" x2="296" y2="364" />
+    <line x1="326" y1="236" x2="326" y2="354" />
+    <line x1="356" y1="266" x2="356" y2="338" />
+  </g>
+
+  <!-- Broadcast Arcs at Top -->
+  <path d="M196 116 C228 90, 284 90, 316 116" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" />
+  <path d="M162 90 C212 52, 300 52, 350 90" stroke="#00f0ff" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round" />
+
+  <!-- FM Indicator Dot -->
+  <circle cx="256" cy="402" r="10" fill="#00f0ff" />
+  <circle cx="256" cy="402" r="20" stroke="#00f0ff" stroke-opacity="0.4" stroke-width="4" />
+</svg>

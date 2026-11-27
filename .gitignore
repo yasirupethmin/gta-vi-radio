@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local environment secrets
+.env
+.env.local
+.env.*.local
+
+# Extracted station audio files (hosted on R2 / Archive.org, not Git)
+scripts/output_audio/
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
