@@ -86,11 +86,19 @@ def probe_duration_ffprobe(ffprobe_bin: str | None, file_path: Path) -> int | No
     return None
 
 
-def probe_duration_ytdlp(yt_dlp_bin: str, youtube_url: str) -> int | None:
+def probe_duration_ytdlp(
+    yt_dlp_bin: str,
+    youtube_url: str,
+    extra_args: list[str] | None = None,
+) -> int | None:
     """Query video duration in seconds via `yt-dlp --dump-json`."""
     try:
+        cmd = [yt_dlp_bin, "--dump-json", "--no-playlist"]
+        if extra_args:
+            cmd.extend(extra_args)
+        cmd.append(youtube_url)
         result = subprocess.run(
-            [yt_dlp_bin, "--dump-json", "--no-playlist", youtube_url],
+            cmd,
             capture_output=True,
             text=True,
             check=False,
@@ -124,6 +132,7 @@ def extract_format(
     audio_format: str,
     skip_existing: bool,
     dry_run: bool,
+    extra_args: list[str] | None = None,
 ) -> tuple[bool, Path]:
     """Extract a single audio format (.opus or .m4a) into output_dir/{slug}.{ext}."""
     target_path = output_dir / f"{slug}.{audio_format}"
@@ -137,6 +146,7 @@ def extract_format(
     cmd = [
         yt_dlp_bin,
         "--no-playlist",
+        *(extra_args or []),
         "--format",
         "bestaudio/best",
         "--extract-audio",
@@ -219,8 +229,27 @@ def main() -> int:
         action="store_true",
         help="Print yt-dlp commands without downloading anything",
     )
+    parser.add_argument(
+        "--cookies",
+        type=Path,
+        default=None,
+        help="Path to a Netscape-format cookies.txt file for authenticated YouTube downloads",
+    )
+    parser.add_argument(
+        "--cookies-from-browser",
+        default=None,
+        help="Browser name for yt-dlp --cookies-from-browser (e.g. chrome, edge, firefox)",
+    )
 
     args = parser.parse_args()
+
+    extra_ytdlp_args: list[str] = []
+    if shutil.which("node"):
+        extra_ytdlp_args.extend(["--js-runtimes", "node"])
+    if args.cookies:
+        extra_ytdlp_args.extend(["--cookies", str(args.cookies)])
+    if args.cookies_from_browser:
+        extra_ytdlp_args.extend(["--cookies-from-browser", args.cookies_from_browser])
 
     if not STATIONS_JSON_PATH.exists():
         print(f"[error] Stations file not found at {STATIONS_JSON_PATH}")
@@ -280,6 +309,7 @@ def main() -> int:
                 audio_format=fmt,
                 skip_existing=args.skip_existing,
                 dry_run=args.dry_run,
+                extra_args=extra_ytdlp_args,
             )
             if ok:
                 produced_files.append(out_path)
@@ -294,7 +324,7 @@ def main() -> int:
                     break
 
             if exact_duration is None:
-                exact_duration = probe_duration_ytdlp(yt_dlp_bin, url)
+                exact_duration = probe_duration_ytdlp(yt_dlp_bin, url, extra_ytdlp_args)
 
             if exact_duration and exact_duration > 0:
                 prev_duration = station.get("estimatedDurationSec")
