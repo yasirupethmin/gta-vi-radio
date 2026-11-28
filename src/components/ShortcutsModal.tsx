@@ -13,6 +13,7 @@ const SHORTCUTS = [
   { keys: 'R', description: 'Tune to a random station' },
   { keys: 'F', description: 'Star or unstar current station' },
   { keys: 'L', description: 'Toggle Live 24/7 broadcast sync' },
+  { keys: 'T', description: 'Toggle station tracklist' },
   { keys: 'M', description: 'Mute or unmute audio' },
   { keys: '/', description: 'Focus station search' },
   { keys: '?', description: 'Open keyboard shortcuts' },

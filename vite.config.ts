@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'VICE CITY FM — GTA VI Radio',
         short_name: 'VICE CITY FM',
-        description: '25 GTA VI Radio Stations streaming live 24/7 audio-only.',
+        description: '25 GTA VI Radio Stations streaming live 24/7 with live tracklists & song search.',
         theme_color: '#07050d',
         background_color: '#07050d',
         display: 'standalone',

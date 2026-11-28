@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "Vice City FM — 25 GTA VI Radio Stations streaming live 24/7 in a zero-backend PWA",
+  "description": "Vice City FM — 25 GTA VI Radio Stations streaming live 24/7 with live Now Playing tracklists & song search in a zero-backend PWA",
   "homepage": "https://gta-vi-radio.pages.dev",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     "gta-6",
     "vice-city",
     "radio",
+    "tracklist",
     "pwa",
     "web-audio-api",
     "react",

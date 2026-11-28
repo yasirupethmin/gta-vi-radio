@@ -14,6 +14,7 @@ import { NowPlayingDeck } from './components/NowPlayingDeck';
 import { PowerOnOverlay } from './components/PowerOnOverlay';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { StationDirectory } from './components/StationDirectory';
+import { getStationTracks } from './data/tracklists';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -38,6 +39,8 @@ export function App() {
     config,
     analyserNode,
     corsFallbackActive,
+    activeTimelineEntry,
+    nowPlayingTrack,
     powerOn,
     selectStation,
     nextStation,
@@ -56,6 +59,7 @@ export function App() {
 
   const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isTracklistOpen, setIsTracklistOpen] = useState(false);
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
   const [installPromptEvent, setInstallPromptEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -64,6 +68,10 @@ export function App() {
   const deckRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  const currentStationTracks = useMemo(
+    () => getStationTracks(currentStation.id),
+    [currentStation.id],
+  );
 
   // Support optional ?station=<id|slug> deep-linking on initial load
   useEffect(() => {
@@ -232,6 +240,11 @@ export function App() {
           event.preventDefault();
           handleRandomStation();
           break;
+        case 't':
+        case 'T':
+          event.preventDefault();
+          setIsTracklistOpen((prev) => !prev);
+          break;
         case '/':
           event.preventDefault();
           searchInputRef.current?.focus();
@@ -298,6 +311,10 @@ export function App() {
             deckRef={deckRef}
             stations={stations}
             station={currentStation}
+            tracks={currentStationTracks}
+            activeTimelineEntry={activeTimelineEntry}
+            nowPlayingTrack={nowPlayingTrack}
+            isTracklistOpen={isTracklistOpen}
             status={status}
             activeSourceMode={activeSourceMode}
             isMuted={isMuted}
@@ -311,6 +328,7 @@ export function App() {
             analyserNode={analyserNode}
             corsFallbackActive={corsFallbackActive}
             onSelectStation={selectStation}
+            onToggleTracklist={() => setIsTracklistOpen((prev) => !prev)}
             onTogglePlayPause={togglePlayPause}
             onNextStation={nextStation}
             onPrevStation={prevStation}
@@ -333,6 +351,9 @@ export function App() {
             favorites={favoriteSet}
             searchInputRef={searchInputRef}
             onSelectStation={selectStation}
+            onSelectStationTrack={(stationId, startTimeSec) =>
+              selectStation(stationId, { startTimeSec })
+            }
             onToggleFavorite={toggleFavorite}
           />
         </main>
@@ -344,6 +365,7 @@ export function App() {
           visible={!isMainDeckVisible}
           station={currentStation}
           status={status}
+          nowPlayingTrack={nowPlayingTrack}
           onScrollToPlayer={() =>
             deckRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }

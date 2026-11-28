@@ -149,6 +149,23 @@ describe('mediaSession', () => {
     expect(setActionHandler).toHaveBeenCalledWith('previoustrack', onPrev);
     expect(setActionHandler).toHaveBeenCalledWith('nexttrack', onNext);
 
+    updateMediaSession(
+      STATIONS[0],
+      true,
+      { onPlay, onPause, onPrev, onNext, onSeekTo },
+      {
+        index: 2,
+        startTimeSec: 160,
+        endTimeSec: 388,
+        kind: 'track',
+        title: 'Silly Games',
+        artist: 'Janet Kay',
+        rawLabel: 'Silly Games - Janet Kay',
+      },
+    );
+    expect(navigator.mediaSession.metadata?.title).toBe('Silly Games');
+    expect(navigator.mediaSession.metadata?.artist).toContain('Janet Kay');
+
     updateMediaPositionState(100, 120);
     expect(setPositionState).toHaveBeenCalledWith({
       duration: 100,
@@ -347,5 +364,36 @@ describe('useRadioEngine', () => {
     });
     expect(result.current.liveSyncEnabled).toBe(true);
     expect(result.current.currentTimeSec).toBe(456);
+  });
+
+  it('tracks identified Now Playing songs and supports jumping directly to a station track timestamp', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(0);
+    const { result } = renderHook(() => useRadioEngine());
+
+    await act(async () => {
+      await result.current.powerOn();
+    });
+
+    // At 0s on Radio On-U (intro), nowPlayingTrack stays null while activeTimelineEntry is intro
+    expect(result.current.activeTimelineEntry?.kind).toBe('intro');
+    expect(result.current.nowPlayingTrack).toBeNull();
+
+    // Seeking to an identified track reveals nowPlayingTrack and disables live sync
+    act(() => {
+      result.current.seekTo(160);
+    });
+    expect(result.current.liveSyncEnabled).toBe(false);
+    expect(result.current.nowPlayingTrack?.title).toBe('Silly Games');
+    expect(result.current.nowPlayingTrack?.artist).toBe('Janet Kay');
+
+    // Selecting another station at a specific track offset tunes directly to that timestamp
+    act(() => {
+      result.current.selectStation('08', { startTimeSec: 624 });
+    });
+    expect(result.current.currentStation.id).toBe('08');
+    expect(result.current.liveSyncEnabled).toBe(false);
+    expect(result.current.currentTimeSec).toBe(624);
+    expect(result.current.nowPlayingTrack?.title).toBe('Master Of Puppets');
+    expect(result.current.nowPlayingTrack?.artist).toBe('Metallica');
   });
 });

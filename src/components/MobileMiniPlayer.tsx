@@ -1,11 +1,12 @@
 import { Loader2, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
-import type { PlaybackStatus, RadioStation } from '../types/radio';
+import type { PlaybackStatus, RadioStation, StationTrack } from '../types/radio';
 import { StationArtwork, getStatusMeta } from './StationArtwork';
 
 interface MobileMiniPlayerProps {
   visible: boolean;
   station: RadioStation;
   status: PlaybackStatus;
+  nowPlayingTrack: StationTrack | null;
   onScrollToPlayer: () => void;
   onTogglePlayPause: () => void;
   onPrevStation: () => void;
@@ -20,6 +21,7 @@ export function MobileMiniPlayer({
   visible,
   station,
   status,
+  nowPlayingTrack,
   onScrollToPlayer,
   onTogglePlayPause,
   onPrevStation,
@@ -67,6 +69,12 @@ export function MobileMiniPlayer({
             <p className="truncate text-sm font-bold text-white">
               {station.name}
             </p>
+            {nowPlayingTrack && (
+              <p className="truncate text-[11px] text-white/60">
+                {nowPlayingTrack.title}
+                {nowPlayingTrack.artist ? ` — ${nowPlayingTrack.artist}` : ''}
+              </p>
+            )}
           </div>
         </button>
 

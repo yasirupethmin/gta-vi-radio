@@ -7,7 +7,15 @@ import {
   formatTime,
   normalizeAudioBaseUrl,
 } from '../audio/liveSync';
+import { getStationCategory } from '../data/stationHelpers';
 import { STATIONS, getStationById } from '../data/stations';
+import {
+  TRACKLISTS_BY_STATION,
+  getActiveTimelineEntry,
+  getIdentifiedNowPlayingTrack,
+  getStationTracks,
+  searchTracksAcrossStations,
+} from '../data/tracklists';
 
 describe('STATIONS data integrity', () => {
   it('contains exactly 25 stations with unique IDs, numbers, slugs, YouTube IDs, and frequencies', () => {
@@ -65,6 +73,54 @@ describe('STATIONS data integrity', () => {
     expect(getStationById('00')).toBeUndefined();
     expect(getStationById('26')).toBeUndefined();
     expect(getStationById('vice-city-unknown')).toBeUndefined();
+  });
+
+  it('provides valid tracklists for all 25 stations, accurate categories, and hides non-track entries from Now Playing', () => {
+    expect(Object.keys(TRACKLISTS_BY_STATION)).toHaveLength(25);
+
+    for (const station of STATIONS) {
+      const tracks = getStationTracks(station.id);
+      expect(tracks.length).toBeGreaterThan(0);
+
+      for (let i = 0; i < tracks.length; i++) {
+        const entry = tracks[i];
+        expect(entry.index).toBe(i);
+        expect(entry.startTimeSec).toBeGreaterThanOrEqual(0);
+        expect(entry.endTimeSec).toBeGreaterThan(entry.startTimeSec);
+        expect(entry.endTimeSec).toBeLessThanOrEqual(station.estimatedDurationSec);
+        if (i > 0) {
+          expect(entry.startTimeSec).toBeGreaterThanOrEqual(tracks[i - 1].startTimeSec);
+        }
+      }
+    }
+
+    // Updated genre/category mappings match actual station tracklists
+    expect(getStationCategory(getStationById('02')!)).toBe('global_club');
+    expect(getStationCategory(getStationById('08')!)).toBe('rock_country');
+    expect(getStationCategory(getStationById('10')!)).toBe('global_club');
+    expect(getStationCategory(getStationById('15')!)).toBe('global_club');
+    expect(getStationCategory(getStationById('24')!)).toBe('hiphop_rnb');
+
+    // Intros & placeholders appear in timeline lookup, NOT in Now Playing lookup
+    expect(getActiveTimelineEntry('01', 0)?.kind).toBe('intro');
+    expect(getIdentifiedNowPlayingTrack('01', 0)).toBeNull();
+    expect(getActiveTimelineEntry('01', 20)?.kind).toBe('placeholder');
+    expect(getIdentifiedNowPlayingTrack('01', 20)).toBeNull();
+
+    const sillyGames = getIdentifiedNowPlayingTrack('01', 180);
+    expect(sillyGames?.title).toBe('Silly Games');
+    expect(sillyGames?.artist).toBe('Janet Kay');
+
+    // Segmented / placeholder-only stations never leak placeholders into Now Playing
+    expect(getActiveTimelineEntry('07', 200)?.title).toBe('Broadcast Part 1');
+    expect(getIdentifiedNowPlayingTrack('07', 200)).toBeNull();
+    expect(getActiveTimelineEntry('16', 100)?.title).toBe('Unidentified Track');
+    expect(getIdentifiedNowPlayingTrack('16', 100)).toBeNull();
+
+    // Cross-station song/artist search excludes placeholders and returns exact hits
+    const metallicaHits = searchTracksAcrossStations('Metallica');
+    expect(metallicaHits.totalCount).toBe(4);
+    expect(metallicaHits.hits.every((hit) => hit.track.kind === 'track')).toBe(true);
   });
 });
 
@@ -288,5 +344,61 @@ describe('<App /> rebuilt UI smoke, search, favorites & modals', () => {
     // Open Keyboard Shortcuts modal
     fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
     expect(screen.getByRole('heading', { name: 'Keyboard Shortcuts' })).toBeTruthy();
+  });
+
+  it('supports expandable seekable tracklists, cross-station song search, and hides placeholders in Now Playing', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(0); // Start Radio On-U at 00:00 (intro)
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /power on vice city fm and tune in/i }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    const deck = screen.getByLabelText('Now Playing Radio Deck');
+    const directory = screen.getByLabelText('Station Directory');
+
+    // At 00:00 (intro), identified Current track banner is hidden
+    expect(within(deck).queryByLabelText('Current track')).toBeNull();
+
+    // Expand tracklist inside NowPlayingDeck
+    fireEvent.click(within(deck).getByRole('button', { name: /tracklist/i }));
+    const tracklist = within(deck).getByRole('list', {
+      name: 'Radio On-U tracklist',
+    });
+    expect(within(tracklist).getByText('Station Intro')).toBeTruthy();
+    expect(within(tracklist).getByText('Track 2250')).toBeTruthy();
+
+    // Clicking "Silly Games" seeks to 02:40 and reveals the Now Playing banner
+    fireEvent.click(within(tracklist).getByText('Silly Games'));
+    await waitFor(() => {
+      const currentTrackCard = within(deck).getByLabelText('Current track');
+      expect(within(currentTrackCard).getByText(/Silly Games/)).toBeTruthy();
+      expect(within(currentTrackCard).getByText(/Janet Kay/)).toBeTruthy();
+    });
+
+    // Clicking a placeholder entry hides the Now Playing banner again
+    fireEvent.click(within(tracklist).getByText('Track 2250'));
+    await waitFor(() => {
+      expect(within(deck).queryByLabelText('Current track')).toBeNull();
+    });
+
+    // Cross-station song/artist search finds Metallica across stations and jumps directly to the track
+    const searchInput = within(directory).getByLabelText('Search radio stations');
+    fireEvent.change(searchInput, { target: { value: 'Metallica' } });
+
+    const trackMatches = within(directory).getByRole('region', {
+      name: 'Matching songs and artists',
+    });
+    const seekDestroyBtn = within(trackMatches).getAllByRole('button', {
+      name: /Seek And Destroy/i,
+    })[0];
+    fireEvent.click(seekDestroyBtn);
+
+    await waitFor(() => {
+      const currentTrackCard = within(deck).getByLabelText('Current track');
+      expect(within(currentTrackCard).getByText(/Seek And Destroy/)).toBeTruthy();
+      expect(within(currentTrackCard).getByText(/Metallica/)).toBeTruthy();
+    });
   });
 });

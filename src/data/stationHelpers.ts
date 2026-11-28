@@ -19,15 +19,15 @@ export const STATION_CATEGORIES: readonly StationCategoryOption[] = [
   { id: 'favorites', label: 'Favorites' },
   { id: 'pop_80s', label: 'Pop & 80s' },
   { id: 'hiphop_rnb', label: 'Hip-Hop & R&B' },
-  { id: 'rock_country', label: 'Rock & Country' },
+  { id: 'rock_country', label: 'Rock, Metal & Country' },
   { id: 'global_club', label: 'Global & Club' },
   { id: 'jazz_talk', label: 'Jazz, Blues & Talk' },
 ];
 
-const POP_80S_IDS = new Set(['10', '14', '15', '18', '21']);
-const HIPHOP_RNB_IDS = new Set(['08', '12', '16', '19']);
-const ROCK_COUNTRY_IDS = new Set(['02', '05', '07', '13', '23', '24']);
-const GLOBAL_CLUB_IDS = new Set(['01', '03', '17', '20', '22', '25']);
+const POP_80S_IDS = new Set(['14', '18', '21']);
+const HIPHOP_RNB_IDS = new Set(['12', '16', '19', '24']);
+const ROCK_COUNTRY_IDS = new Set(['05', '07', '08', '13', '23']);
+const GLOBAL_CLUB_IDS = new Set(['01', '02', '03', '10', '15', '17', '20', '22', '25']);
 const JAZZ_TALK_IDS = new Set(['04', '06', '09', '11']);
 
 export function getStationCategory(station: RadioStation): Exclude<StationCategoryId, 'all' | 'favorites'> {
@@ -39,7 +39,7 @@ export function getStationCategory(station: RadioStation): Exclude<StationCatego
 
   const g = station.genre.toLowerCase();
   if (g.includes('pop') || g.includes('synth') || g.includes('ballad')) return 'pop_80s';
-  if (g.includes('hip-hop') || g.includes('r&b')) return 'hiphop_rnb';
+  if (g.includes('hip-hop') || g.includes('r&b') || g.includes('trap')) return 'hiphop_rnb';
   if (g.includes('rock') || g.includes('country') || g.includes('metal')) return 'rock_country';
   if (g.includes('jazz') || g.includes('blues') || g.includes('classical') || g.includes('talk')) return 'jazz_talk';
   return 'global_club';

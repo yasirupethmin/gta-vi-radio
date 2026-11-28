@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATIONS, getStationById } from '../data/stations';
+import { getActiveTimelineEntry } from '../data/tracklists';
 import type {
   ActiveSourceMode,
   AudioSourceConfig,
   PlaybackStatus,
   RadioStation,
+  StationTrack,
 } from '../types/radio';
 import {
   buildStationAudioUrls,
@@ -37,11 +39,16 @@ export interface RadioEngineState {
   config: AudioSourceConfig;
   analyserNode: AnalyserNode | null;
   corsFallbackActive: boolean;
+  activeTimelineEntry: StationTrack | null;
+  nowPlayingTrack: StationTrack | null;
 }
 
 export interface RadioEngineActions {
   powerOn: () => Promise<void>;
-  selectStation: (stationOrId: RadioStation | string) => void;
+  selectStation: (
+    stationOrId: RadioStation | string,
+    options?: { startTimeSec?: number },
+  ) => void;
   nextStation: () => void;
   prevStation: () => void;
   togglePlayPause: () => void;
@@ -49,7 +56,7 @@ export interface RadioEngineActions {
   setVolume: (vol: number) => void;
   toggleLiveSync: () => void;
   restartFromBeginning: () => void;
-  seekTo: (seconds: number) => void;
+  seekTo: (seconds: number, options?: { keepLiveSync?: boolean }) => void;
   toggleFavorite: (stationId: string) => void;
   updateConfig: (partial: Partial<AudioSourceConfig>) => void;
   retryStation: () => void;
@@ -312,10 +319,18 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
   }, [clearTuningTimer, stopStaticAudioElements]);
 
   const startYouTubeFallback = useCallback(
-    (station: RadioStation, token: number, lastFailedUrl: string) => {
-      const startSec = liveSyncRef.current
-        ? computeLiveOffsetSeconds(station.estimatedDurationSec)
-        : 0;
+    (
+      station: RadioStation,
+      token: number,
+      lastFailedUrl: string,
+      seekToSec?: number,
+    ) => {
+      const startSec =
+        seekToSec !== undefined
+          ? Math.max(0, Math.min(station.estimatedDurationSec, seekToSec))
+          : liveSyncRef.current
+            ? computeLiveOffsetSeconds(station.estimatedDurationSec)
+            : 0;
       const yt = ensureYouTubeController();
       yt.setVolume(volumeRef.current * 100);
       if (isMutedRef.current) {
@@ -362,7 +377,10 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
   );
 
   const loadStation = useCallback(
-    (station: RadioStation, options?: { playStatic?: boolean }) => {
+    (
+      station: RadioStation,
+      options?: { playStatic?: boolean; seekToSec?: number },
+    ) => {
       const token = ++loadTokenRef.current;
       stopAllPlayback();
 
@@ -372,15 +390,18 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
       }
 
       const initialDuration = station.estimatedDurationSec || 3600;
-      const initialLiveOffset = liveSyncRef.current
-        ? computeLiveOffsetSeconds(initialDuration)
-        : 0;
+      const initialSeek =
+        options?.seekToSec !== undefined
+          ? Math.max(0, Math.min(initialDuration, options.seekToSec))
+          : liveSyncRef.current
+            ? computeLiveOffsetSeconds(initialDuration)
+            : 0;
 
-      pendingSeekRef.current = liveSyncRef.current ? initialLiveOffset : 0;
+      pendingSeekRef.current = initialSeek;
       setErrorDetail(null);
       setAttemptedUrl(null);
       setDurationSec(initialDuration);
-      setCurrentTimeSec(initialLiveOffset);
+      setCurrentTimeSec(initialSeek);
       setStatus('tuning');
 
       tuningTimerRef.current = window.setTimeout(() => {
@@ -391,7 +412,12 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
       const elements = ensureAudioElements();
       if (!elements) {
         if (configRef.current.allowYouTubeFallback) {
-          startYouTubeFallback(station, token, 'HTML5 Audio unavailable');
+          startYouTubeFallback(
+            station,
+            token,
+            'HTML5 Audio unavailable',
+            options?.seekToSec,
+          );
         } else {
           clearTuningTimer();
           setActiveSourceMode('none');
@@ -426,7 +452,12 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
         if (candidateIdx >= candidates.length) {
           const finalAttemptUrl = m4aUrl;
           if (configRef.current.allowYouTubeFallback) {
-            startYouTubeFallback(station, token, finalAttemptUrl);
+            startYouTubeFallback(
+              station,
+              token,
+              finalAttemptUrl,
+              options?.seekToSec,
+            );
           } else {
             clearTuningTimer();
             setActiveSourceMode('none');
@@ -644,11 +675,48 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
     setIsPoweredOn(true);
     isPoweredOnRef.current = true;
     const station = STATIONS[currentIndexRef.current] ?? STATIONS[0];
-    loadStation(station, { playStatic: true });
+    const presetSeek =
+      !liveSyncRef.current && pendingSeekRef.current !== null
+        ? pendingSeekRef.current
+        : undefined;
+    loadStation(station, { playStatic: true, seekToSec: presetSeek });
   }, [loadStation]);
 
+  const seekTo = useCallback(
+    (seconds: number, options?: { keepLiveSync?: boolean }) => {
+      const dur = durationSecRef.current > 0 ? durationSecRef.current : 3600;
+      const clamped = Math.max(0, Math.min(dur, Number.isFinite(seconds) ? seconds : 0));
+      pendingSeekRef.current = clamped;
+      setCurrentTimeSec(clamped);
+
+      if (!options?.keepLiveSync && liveSyncRef.current) {
+        liveSyncRef.current = false;
+        setLiveSyncEnabled(false);
+        writeStorage(STORAGE_KEYS.liveSync, false);
+      }
+
+      if (activeSourceModeRef.current === 'youtube_fallback') {
+        ytControllerRef.current?.seekTo(clamped);
+        pendingSeekRef.current = null;
+      } else if (activeAudioElementRef.current) {
+        try {
+          activeAudioElementRef.current.currentTime = clamped;
+          pendingSeekRef.current = null;
+        } catch {
+          // Will apply when ready
+        }
+      }
+
+      updateMediaPositionState(dur, clamped);
+    },
+    [],
+  );
+
   const selectStation = useCallback(
-    (stationOrId: RadioStation | string) => {
+    (
+      stationOrId: RadioStation | string,
+      options?: { startTimeSec?: number },
+    ) => {
       const targetId = typeof stationOrId === 'string' ? stationOrId : stationOrId.id;
       let idx = STATIONS.findIndex((s) => s.id === targetId || s.slug === targetId);
       if (idx < 0 && typeof stationOrId === 'string') {
@@ -660,19 +728,55 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
       if (idx < 0) return;
 
       const station = STATIONS[idx];
+      const hasExplicitSeek =
+        options?.startTimeSec !== undefined && Number.isFinite(options.startTimeSec);
+      const targetSeekSec = hasExplicitSeek
+        ? Math.max(0, Math.min(station.estimatedDurationSec, options.startTimeSec!))
+        : undefined;
+
+      if (hasExplicitSeek) {
+        liveSyncRef.current = false;
+        setLiveSyncEnabled(false);
+        writeStorage(STORAGE_KEYS.liveSync, false);
+      }
+
+      const isSameStation = currentIndexRef.current === idx;
       currentIndexRef.current = idx;
       setCurrentIndex(idx);
       writeStorage(STORAGE_KEYS.lastStation, station.id);
 
       if (isPoweredOnRef.current) {
         unlockAudioContext();
-        loadStation(station, { playStatic: true });
+        if (
+          isSameStation &&
+          hasExplicitSeek &&
+          statusRef.current !== 'signal_lost' &&
+          activeSourceModeRef.current !== 'none'
+        ) {
+          seekTo(targetSeekSec!, { keepLiveSync: true });
+          const activeAudio = activeAudioElementRef.current;
+          if (activeAudio && activeAudio.paused) {
+            void activeAudio
+              .play()
+              .then(() => setStatus('playing'))
+              .catch(() => {});
+          } else if (
+            activeSourceModeRef.current === 'youtube_fallback' &&
+            statusRef.current === 'paused'
+          ) {
+            ytControllerRef.current?.play();
+            setStatus('playing');
+          }
+        } else {
+          loadStation(station, { playStatic: true, seekToSec: targetSeekSec });
+        }
       } else {
         setDurationSec(station.estimatedDurationSec);
-        setCurrentTimeSec(0);
+        pendingSeekRef.current = targetSeekSec ?? null;
+        setCurrentTimeSec(targetSeekSec ?? 0);
       }
     },
-    [loadStation],
+    [loadStation, seekTo],
   );
 
   const nextStation = useCallback(() => {
@@ -765,27 +869,6 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
     }
   }, []);
 
-  const seekTo = useCallback((seconds: number) => {
-    const dur = durationSecRef.current > 0 ? durationSecRef.current : 3600;
-    const clamped = Math.max(0, Math.min(dur, Number.isFinite(seconds) ? seconds : 0));
-    pendingSeekRef.current = clamped;
-    setCurrentTimeSec(clamped);
-
-    if (activeSourceModeRef.current === 'youtube_fallback') {
-      ytControllerRef.current?.seekTo(clamped);
-      pendingSeekRef.current = null;
-    } else if (activeAudioElementRef.current) {
-      try {
-        activeAudioElementRef.current.currentTime = clamped;
-        pendingSeekRef.current = null;
-      } catch {
-        // Will apply when ready
-      }
-    }
-
-    updateMediaPositionState(dur, clamped);
-  }, []);
-
   const toggleLiveSync = useCallback(() => {
     setLiveSyncEnabled((prev) => {
       const next = !prev;
@@ -798,7 +881,7 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
             ? durationSecRef.current
             : (STATIONS[currentIndexRef.current]?.estimatedDurationSec ?? 3600);
         const liveOffset = computeLiveOffsetSeconds(dur);
-        seekTo(liveOffset);
+        seekTo(liveOffset, { keepLiveSync: true });
       }
       return next;
     });
@@ -903,26 +986,49 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
     };
   }, [activeSourceMode, status]);
 
+  const activeTimelineEntry = useMemo(
+    () => getActiveTimelineEntry(currentStation.id, currentTimeSec),
+    [currentStation.id, currentTimeSec],
+  );
+  const nowPlayingTrack =
+    activeTimelineEntry && activeTimelineEntry.kind === 'track'
+      ? activeTimelineEntry
+      : null;
+
   // Sync native OS MediaSession metadata & lock-screen controls
   useEffect(() => {
     if (!isPoweredOn) return;
 
-    updateMediaSession(currentStation, status === 'playing', {
-      onPlay: () => {
-        if (statusRef.current !== 'playing') {
-          togglePlayPause();
-        }
+    updateMediaSession(
+      currentStation,
+      status === 'playing',
+      {
+        onPlay: () => {
+          if (statusRef.current !== 'playing') {
+            togglePlayPause();
+          }
+        },
+        onPause: () => {
+          if (statusRef.current === 'playing') {
+            togglePlayPause();
+          }
+        },
+        onPrev: prevStation,
+        onNext: nextStation,
+        onSeekTo: seekTo,
       },
-      onPause: () => {
-        if (statusRef.current === 'playing') {
-          togglePlayPause();
-        }
-      },
-      onPrev: prevStation,
-      onNext: nextStation,
-      onSeekTo: seekTo,
-    });
-  }, [currentStation, isPoweredOn, nextStation, prevStation, seekTo, status, togglePlayPause]);
+      nowPlayingTrack,
+    );
+  }, [
+    currentStation,
+    isPoweredOn,
+    nextStation,
+    nowPlayingTrack,
+    prevStation,
+    seekTo,
+    status,
+    togglePlayPause,
+  ]);
 
   // Clean up audio & YouTube fallback resources on unmount
   useEffect(() => {
@@ -954,6 +1060,8 @@ export function useRadioEngine(): RadioEngineState & RadioEngineActions {
     config,
     analyserNode,
     corsFallbackActive,
+    activeTimelineEntry,
+    nowPlayingTrack,
     powerOn,
     selectStation,
     nextStation,

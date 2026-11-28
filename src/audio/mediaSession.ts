@@ -1,4 +1,4 @@
-import type { RadioStation } from '../types/radio';
+import type { RadioStation, StationTrack } from '../types/radio';
 
 export interface MediaSessionHandlers {
   onPlay: () => void;
@@ -35,15 +35,23 @@ export function updateMediaSession(
   station: RadioStation,
   isPlaying: boolean,
   handlers: MediaSessionHandlers,
+  activeTrack: StationTrack | null = null,
 ): void {
   const mediaSession = getMediaSession();
   if (!mediaSession) return;
 
+  const hasIdentifiedTrack = Boolean(activeTrack && activeTrack.kind === 'track');
+  const title = hasIdentifiedTrack && activeTrack ? activeTrack.title : station.name;
+  const artist =
+    hasIdentifiedTrack && activeTrack
+      ? `${activeTrack.artist ?? station.name} • ${station.name} (${station.frequency})`
+      : `${station.frequency} • ${station.genre}`;
+
   try {
     if (typeof MediaMetadata !== 'undefined') {
       mediaSession.metadata = new MediaMetadata({
-        title: station.name,
-        artist: `${station.frequency} • ${station.genre}`,
+        title,
+        artist,
         album: 'VICE CITY FM // GTA VI Radio',
         artwork: station.thumbnailUrl
           ? [

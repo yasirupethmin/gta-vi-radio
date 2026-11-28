@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Check,
   Loader2,
+  Music2,
   Pause,
   Play,
   Radio,
@@ -26,15 +27,21 @@ import type {
   ActiveSourceMode,
   PlaybackStatus,
   RadioStation,
+  StationTrack,
 } from '../types/radio';
 import { FmTunerScale } from './FmTunerScale';
 import { StationArtwork, formatTime, getStatusMeta } from './StationArtwork';
+import { StationTracklist } from './StationTracklist';
 import { Visualizer } from './Visualizer';
 
 interface NowPlayingDeckProps {
   deckRef?: RefObject<HTMLElement | null>;
   stations: RadioStation[];
   station: RadioStation;
+  tracks: readonly StationTrack[];
+  activeTimelineEntry: StationTrack | null;
+  nowPlayingTrack: StationTrack | null;
+  isTracklistOpen: boolean;
   status: PlaybackStatus;
   activeSourceMode: ActiveSourceMode;
   isMuted: boolean;
@@ -48,6 +55,7 @@ interface NowPlayingDeckProps {
   analyserNode: AnalyserNode | null;
   corsFallbackActive: boolean;
   onSelectStation: (stationId: string) => void;
+  onToggleTracklist: () => void;
   onTogglePlayPause: () => void;
   onNextStation: () => void;
   onPrevStation: () => void;
@@ -71,6 +79,10 @@ export function NowPlayingDeck({
   deckRef,
   stations,
   station,
+  tracks,
+  activeTimelineEntry,
+  nowPlayingTrack,
+  isTracklistOpen,
   status,
   activeSourceMode,
   isMuted,
@@ -84,6 +96,7 @@ export function NowPlayingDeck({
   analyserNode,
   corsFallbackActive,
   onSelectStation,
+  onToggleTracklist,
   onTogglePlayPause,
   onNextStation,
   onPrevStation,
@@ -249,6 +262,35 @@ export function NowPlayingDeck({
           </p>
         </div>
       </div>
+
+      {/* Live Identified Now Playing Track (hidden for intros, segments, placeholders) */}
+      {nowPlayingTrack && (
+        <div
+          aria-label="Current track"
+          className="vice-surface flex items-center gap-3 rounded-2xl px-3.5 py-2.5"
+        >
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]"
+            style={{ color: station.accentColor }}
+          >
+            <Music2 className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold tracking-wider text-white/45 uppercase">
+              Now Playing · {formatTime(nowPlayingTrack.startTimeSec)}
+            </p>
+            <p className="truncate text-sm font-bold text-white">
+              {nowPlayingTrack.title}
+              {nowPlayingTrack.artist && (
+                <span className="font-normal text-white/60">
+                  {' — '}
+                  {nowPlayingTrack.artist}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Spectrum Visualizer */}
       <Visualizer
@@ -492,6 +534,17 @@ export function NowPlayingDeck({
           </span>
         </div>
       </div>
+
+      {/* Expandable Seekable Station Tracklist */}
+      <StationTracklist
+        station={station}
+        tracks={tracks}
+        activeEntry={activeTimelineEntry}
+        isPlaying={isPlaying}
+        isOpen={isTracklistOpen}
+        onToggleOpen={onToggleTracklist}
+        onSeekToTrack={onSeekTo}
+      />
     </section>
   );
 }
