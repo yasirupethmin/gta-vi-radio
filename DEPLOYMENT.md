@@ -10,23 +10,29 @@ The frontend streams static `.opus` (primary for desktop/Android) and `.m4a` (un
 
 ### Prerequisites
 - **Python 3.9+**
-- **`yt-dlp`** (`winget install yt-dlp.yt-dlp`, `brew install yt-dlp`, or `pip install -U yt-dlp`)
+- **`yt-dlp[default]`** (`pip install -U "yt-dlp[default]"` — includes `yt-dlp-ejs` required for YouTube JS challenge solving; bare `yt-dlp` without `[default]` will fail format extraction)
+- **Node.js** (automatically passed via `--js-runtimes node`)
 - **`ffmpeg` & `ffprobe`** (`winget install Gyan.FFmpeg`, `brew install ffmpeg`, or `sudo apt install ffmpeg`)
 
-### Run the Extractor
+### Run the Extractor (Recommended Two-Step Workflow)
 From the repository root (`gta-vi-radio/`):
 
-```bash
-python scripts/extract_audio.py
+```powershell
+# 1. Extract .opus only first (cuts YouTube requests in half and updates exact durations in src/data/stations.json)
+python scripts/extract_audio.py --format opus --skip-existing --cookies "$env:USERPROFILE\Downloads\cookies.txt"
+
+# 2. Convert .opus -> faststart 128 kbps .m4a locally in parallel (keeps all 50 files at 7.77 GB < 10 GB R2 free tier)
+python scripts/convert_m4a.py --workers 4
 ```
 
-This downloads all 25 stations into `scripts/output_audio/` (50 files total: `01-radio-on-u.opus` + `01-radio-on-u.m4a`, etc.) and updates `estimatedDurationSec` in `src/data/stations.json`.
+*(Or run `python scripts/extract_audio.py` to download both formats directly via `yt-dlp`, noting that `--audio-quality 0` `.m4a` files will push total storage above 10 GB.)*
 
 Useful flags:
 - `--dry-run` — Preview the exact `yt-dlp` commands without downloading
-- `--only 01,14,21` — Extract specific station IDs or slugs
+- `--only 01,14,21` — Extract or convert specific station IDs or slugs
 - `--skip-existing` — Resume an interrupted batch without re-downloading completed files
-- `--format opus|m4a|both` — Extract a single format or both (default: `both`)
+- `--format opus|m4a|both` — Extract a single format or both
+- `--cookies path/to/cookies.txt` — Recommended on Windows (Chrome locks its cookie database under App-Bound Encryption)
 
 ---
 
@@ -36,15 +42,21 @@ Choose either **Cloudflare R2** (fastest CDN + Range seeking) or **Internet Arch
 
 ### Option A: Cloudflare R2 (10 GB Free Storage · $0 Unlimited Egress)
 
+> **Live Production Bucket:** `gta-vi-radio` (`https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio`, `50` files, `7.77 GB`).
+
 1. In the **Cloudflare Dashboard → R2 Object Storage**, create a bucket named `gta-vi-radio`.
-2. In the bucket **Settings → Public Access**, enable the **`r2.dev` subdomain** (or attach a custom domain) and copy the public URL (e.g. `https://pub-xxxxxxxxxxxxxxxx.r2.dev`).
-3. Apply CORS (`scripts/r2-cors.json`) so Web Audio API FFT spectrum visualization and `Range` requests work cleanly, then upload all `.opus` and `.m4a` files with proper `Content-Type` and immutable `Cache-Control` headers:
+2. In the bucket **Settings → Public Access**, enable the **`r2.dev` subdomain** (or attach a custom domain) and copy the public URL (e.g. `https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev`).
+3. Apply CORS (`scripts/r2-cors.json`) so Web Audio API FFT spectrum visualization and `Range` requests work cleanly, then upload all `.opus` (`audio/ogg; codecs=opus`) and `.m4a` (`audio/mp4`) files with `Cache-Control: public, max-age=31536000, immutable`:
+
+> **Note on >300 MiB files:** Several tracks (`02-stockyard-fm.m4a`, `14-flash-fm.*`, `19-honey-fm.m4a`, `21-vice-city-fm.*`) are `305–342 MB`, exceeding R2's 300 MiB single-PUT limit (`wrangler r2 object put`). Use **`rclone`** or an S3-compatible multipart uploader (e.g., `boto3` against `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`) for those files.
 
 **Windows (PowerShell):**
 ```powershell
 npm install -g wrangler
 wrangler login
 .\scripts\upload_r2.ps1 -Provider wrangler -Bucket gta-vi-radio -Prefix audio -ApplyCors
+# Or via rclone (supports >300 MiB multipart uploads):
+.\scripts\upload_r2.ps1 -Provider rclone -Bucket r2:gta-vi-radio -Prefix audio
 ```
 
 **macOS / Linux:**
@@ -55,11 +67,9 @@ chmod +x scripts/upload_r2.sh
 ./scripts/upload_r2.sh --provider wrangler --bucket gta-vi-radio --prefix audio --apply-cors
 ```
 
-*(You can also pass `-Provider rclone` / `--provider rclone` if you prefer `rclone` for parallel uploads.)*
-
 Your `VITE_AUDIO_BASE_URL` will be:
 ```text
-https://pub-xxxxxxxxxxxxxxxx.r2.dev/audio
+https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio
 ```
 
 ### Option B: Internet Archive (`ia upload`)
@@ -90,6 +100,8 @@ https://archive.org/download/gta-vi-radio-stations
 
 ## Step 3: Deploy the Frontend to Cloudflare Pages (Free)
 
+> **Live Production Site:** [https://gta-vi-radio.pages.dev](https://gta-vi-radio.pages.dev) (project: `gta-vi-radio`).
+
 Cloudflare Pages includes **unlimited sites, unlimited bandwidth, automatic HTTPS, and global edge caching** on the Free plan.
 
 ### Option 1: Git Integration (Recommended)
@@ -100,18 +112,20 @@ Cloudflare Pages includes **unlimited sites, unlimited bandwidth, automatic HTTP
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
 4. Under **Settings → Environment variables**, add:
-   - `VITE_AUDIO_BASE_URL` = `https://pub-xxxxxxxxxxxxxxxx.r2.dev/audio` *(or your Archive.org URL; see `.env.example`)*
+   - `VITE_AUDIO_BASE_URL` = `https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio` *(or your Archive.org URL; see `.env.example`)*
 5. Click **Save and Deploy**.
 
 ### Option 2: Direct CLI Deploy (`wrangler`)
-```bash
-# Set your audio base URL for the build
-# PowerShell: $env:VITE_AUDIO_BASE_URL="https://pub-xxxxxxxxxxxxxxxx.r2.dev/audio"
-# Bash:       export VITE_AUDIO_BASE_URL="https://pub-xxxxxxxxxxxxxxxx.r2.dev/audio"
+```powershell
+# Set your audio base URL for the build (or keep it in gitignored .env)
+# PowerShell: $env:VITE_AUDIO_BASE_URL="https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio"
+# Bash:       export VITE_AUDIO_BASE_URL="https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio"
 
 npm ci
 npm run build
-npx wrangler pages deploy dist --project-name gta-vi-radio
+npm install -g wrangler
+wrangler login
+wrangler pages deploy dist --project-name gta-vi-radio
 ```
 
 ### Included Production Configs

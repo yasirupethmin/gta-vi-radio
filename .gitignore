@@ -5,15 +5,20 @@ node_modules/
 dist/
 dist-ssr/
 
-# Local environment secrets
+# Local environment secrets & exported cookies
 .env
 .env.local
 .env.*.local
+cookies.txt
+*cookies*.txt
 
 # Extracted station audio files (hosted on R2 / Archive.org, not Git)
 scripts/output_audio/
+scripts/output_audio/*.tmp.*
 
 # Logs & OS junk
 *.log
 .DS_Store
 Thumbs.db
+__pycache__/
+*.pyc

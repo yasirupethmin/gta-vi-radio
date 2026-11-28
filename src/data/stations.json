@@ -15,7 +15,7 @@
     "secondaryColor": "#00f0ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/HCpVk2SHjTs/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #05ffa1 0%, #071e26 55%, #00f0ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 3005,
     "audioSources": {
       "opusFile": "01-radio-on-u.opus",
       "m4aFile": "01-radio-on-u.m4a"
@@ -37,7 +37,7 @@
     "secondaryColor": "#ffb84d",
     "thumbnailUrl": "https://i.ytimg.com/vi/kyaZvQSUF4k/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff6b35 0%, #241108 55%, #ffb84d 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 9492,
     "audioSources": {
       "opusFile": "02-stockyard-fm.opus",
       "m4aFile": "02-stockyard-fm.m4a"
@@ -59,7 +59,7 @@
     "secondaryColor": "#b967ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/5EEEOXYH4f4/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #00f0ff 0%, #09192b 55%, #b967ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 7232,
     "audioSources": {
       "opusFile": "03-worldwide-fm.opus",
       "m4aFile": "03-worldwide-fm.m4a"
@@ -81,7 +81,7 @@
     "secondaryColor": "#ff6b35",
     "thumbnailUrl": "https://i.ytimg.com/vi/-P5WQoSdhHg/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ffb84d 0%, #21130b 55%, #ff6b35 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 5383,
     "audioSources": {
       "opusFile": "04-gloriana-blues-radio.opus",
       "m4aFile": "04-gloriana-blues-radio.m4a"
@@ -103,7 +103,7 @@
     "secondaryColor": "#facc15",
     "thumbnailUrl": "https://i.ytimg.com/vi/3aHdUYVFH9g/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff7b29 0%, #261407 55%, #facc15 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 5021,
     "audioSources": {
       "opusFile": "05-thrillbilly-mud-club-radio.opus",
       "m4aFile": "05-thrillbilly-mud-club-radio.m4a"
@@ -125,7 +125,7 @@
     "secondaryColor": "#ffb84d",
     "thumbnailUrl": "https://i.ytimg.com/vi/adG_RoLgOfo/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #e2b7ff 0%, #191029 55%, #ffb84d 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 8230,
     "audioSources": {
       "opusFile": "06-symphony-fm.opus",
       "m4aFile": "06-symphony-fm.m4a"
@@ -147,7 +147,7 @@
     "secondaryColor": "#05ffa1",
     "thumbnailUrl": "https://i.ytimg.com/vi/ur_PsGA1D4U/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #00f0ff 0%, #072126 55%, #05ffa1 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 12019,
     "audioSources": {
       "opusFile": "07-the-wipe.opus",
       "m4aFile": "07-the-wipe.m4a"
@@ -169,7 +169,7 @@
     "secondaryColor": "#ff2e93",
     "thumbnailUrl": "https://i.ytimg.com/vi/fqMm_h9VKPc/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #b967ff 0%, #170a26 55%, #ff2e93 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 6641,
     "audioSources": {
       "opusFile": "08-the-chamber-106-6.opus",
       "m4aFile": "08-the-chamber-106-6.m4a"
@@ -191,7 +191,7 @@
     "secondaryColor": "#b967ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/13V3vbCH4cw/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ffb84d 0%, #1c1224 55%, #b967ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 10784,
     "audioSources": {
       "opusFile": "09-leonida-jazz-radio.opus",
       "m4aFile": "09-leonida-jazz-radio.m4a"
@@ -213,7 +213,7 @@
     "secondaryColor": "#b967ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/vSgT06Fwrb4/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff2e93 0%, #210b29 55%, #b967ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 5265,
     "audioSources": {
       "opusFile": "10-kaleidoscope-fm.opus",
       "m4aFile": "10-kaleidoscope-fm.m4a"
@@ -235,7 +235,7 @@
     "secondaryColor": "#ffb84d",
     "thumbnailUrl": "https://i.ytimg.com/vi/Yo0JCZsmN4E/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff3e6c 0%, #240b14 55%, #ffb84d 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 6306,
     "audioSources": {
       "opusFile": "11-wktt.opus",
       "m4aFile": "11-wktt.m4a"
@@ -257,7 +257,7 @@
     "secondaryColor": "#ff6b35",
     "thumbnailUrl": "https://i.ytimg.com/vi/ZSCLM_kGzkU/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff2e93 0%, #240a18 55%, #ff6b35 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 10453,
     "audioSources": {
       "opusFile": "12-dirty-south-classics.opus",
       "m4aFile": "12-dirty-south-classics.m4a"
@@ -279,7 +279,7 @@
     "secondaryColor": "#05ffa1",
     "thumbnailUrl": "https://i.ytimg.com/vi/Z_Kcq0-wmJ4/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #facc15 0%, #1a1e0c 55%, #05ffa1 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 5064,
     "audioSources": {
       "opusFile": "13-back-country-radio.opus",
       "m4aFile": "13-back-country-radio.m4a"
@@ -301,7 +301,7 @@
     "secondaryColor": "#00f0ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/Y_ELedvsw7U/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff2e93 0%, #210926 55%, #00f0ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 20702,
     "audioSources": {
       "opusFile": "14-flash-fm.opus",
       "m4aFile": "14-flash-fm.m4a"
@@ -323,7 +323,7 @@
     "secondaryColor": "#00f0ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/zYTQuZuzSqY/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff3e6c 0%, #14091f 55%, #00f0ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 2387,
     "audioSources": {
       "opusFile": "15-the-sniper-of-la-perle.opus",
       "m4aFile": "15-the-sniper-of-la-perle.m4a"
@@ -345,7 +345,7 @@
     "secondaryColor": "#ff2e93",
     "thumbnailUrl": "https://i.ytimg.com/vi/GHQk-Ju5mME/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ffb84d 0%, #21101d 55%, #ff2e93 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 5015,
     "audioSources": {
       "opusFile": "16-the-vault-radio.opus",
       "m4aFile": "16-the-vault-radio.m4a"
@@ -367,7 +367,7 @@
     "secondaryColor": "#ffb84d",
     "thumbnailUrl": "https://i.ytimg.com/vi/GqLYAUj9Gco/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #05ffa1 0%, #09241b 55%, #ffb84d 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 7852,
     "audioSources": {
       "opusFile": "17-radio-la-ola.opus",
       "m4aFile": "17-radio-la-ola.m4a"
@@ -389,7 +389,7 @@
     "secondaryColor": "#ff2e93",
     "thumbnailUrl": "https://i.ytimg.com/vi/Hr4UgN6UbSw/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #b967ff 0%, #1e0b29 55%, #ff2e93 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 10961,
     "audioSources": {
       "opusFile": "18-emotion-98-3.opus",
       "m4aFile": "18-emotion-98-3.m4a"
@@ -411,7 +411,7 @@
     "secondaryColor": "#ff6b35",
     "thumbnailUrl": "https://i.ytimg.com/vi/W_e5eUNgIqE/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ffb84d 0%, #241609 55%, #ff6b35 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 19777,
     "audioSources": {
       "opusFile": "19-honey-fm.opus",
       "m4aFile": "19-honey-fm.m4a"
@@ -433,7 +433,7 @@
     "secondaryColor": "#ff2e93",
     "thumbnailUrl": "https://i.ytimg.com/vi/qtrFpZpj13g/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #05ffa1 0%, #0d211c 55%, #ff2e93 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 6548,
     "audioSources": {
       "opusFile": "20-cocoteo-fm.opus",
       "m4aFile": "20-cocoteo-fm.m4a"
@@ -455,7 +455,7 @@
     "secondaryColor": "#ff2e93",
     "thumbnailUrl": "https://i.ytimg.com/vi/ZF_ae0Nyb5A/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #00f0ff 0%, #0e132b 55%, #ff2e93 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 22136,
     "audioSources": {
       "opusFile": "21-vice-city-fm.opus",
       "m4aFile": "21-vice-city-fm.m4a"
@@ -477,7 +477,7 @@
     "secondaryColor": "#facc15",
     "thumbnailUrl": "https://i.ytimg.com/vi/gYU6LoX2MAw/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #05ffa1 0%, #0b2116 55%, #facc15 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 8754,
     "audioSources": {
       "opusFile": "22-afrobank-fm.opus",
       "m4aFile": "22-afrobank-fm.m4a"
@@ -499,7 +499,7 @@
     "secondaryColor": "#ff6b35",
     "thumbnailUrl": "https://i.ytimg.com/vi/-RwK09PE-lw/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff3e6c 0%, #26090e 55%, #ff6b35 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 19235,
     "audioSources": {
       "opusFile": "23-v-rock.opus",
       "m4aFile": "23-v-rock.m4a"
@@ -521,7 +521,7 @@
     "secondaryColor": "#00f0ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/LxdLqlBJIV0/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #ff6b35 0%, #211014 55%, #00f0ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 16107,
     "audioSources": {
       "opusFile": "24-vcrr.opus",
       "m4aFile": "24-vcrr.m4a"
@@ -543,7 +543,7 @@
     "secondaryColor": "#00f0ff",
     "thumbnailUrl": "https://i.ytimg.com/vi/Kvarw9q9Zh4/hqdefault.jpg",
     "fallbackArtworkGradient": "linear-gradient(135deg, #b967ff 0%, #120a29 55%, #00f0ff 100%)",
-    "estimatedDurationSec": 3600,
+    "estimatedDurationSec": 6444,
     "audioSources": {
       "opusFile": "25-circoloco-records-radio.opus",
       "m4aFile": "25-circoloco-records-radio.m4a"
