@@ -90,7 +90,7 @@ describe('live sync & audio URL helpers', () => {
   });
 });
 
-describe('<App /> UI smoke & Power On transition', () => {
+describe('<App /> rebuilt UI smoke, search, favorites & modals', () => {
   let originalScrollIntoView: typeof Element.prototype.scrollIntoView | undefined;
   let originalGetContext: typeof HTMLCanvasElement.prototype.getContext;
 
@@ -194,50 +194,99 @@ describe('<App /> UI smoke & Power On transition', () => {
 
   afterEach(() => {
     cleanup();
-    Element.prototype.scrollIntoView = originalScrollIntoView as typeof Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView =
+      originalScrollIntoView as typeof Element.prototype.scrollIntoView;
     HTMLCanvasElement.prototype.getContext = originalGetContext;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it('renders the Power On overlay and unlocks the 25-station radio deck when clicked', async () => {
+  it('renders the launch screen, powers on cleanly, and lets users search, favorite, and tune stations', async () => {
     const { container } = render(<App />);
 
-    // Power On overlay should be visible initially
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toBeTruthy();
-    expect(screen.getByText(/25 CHANNELS READY/i)).toBeTruthy();
+    // Initial Power On dialog visible with preset preview
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText(/25 GTA VI stations streaming live 24\/7/i)).toBeTruthy();
 
-    const powerOnBtn = screen.getByRole('button', {
-      name: /power on vice city fm and tune in/i,
-    });
-    fireEvent.click(powerOnBtn);
+    fireEvent.click(
+      screen.getByRole('button', { name: /power on vice city fm and tune in/i }),
+    );
 
-    // Overlay disappears after ignition
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    // Radio interface is active with STATIC AUDIO badge and all 25 stations accessible
-    expect(screen.getByText('STATIC AUDIO')).toBeTruthy();
-    const radioWheel = screen.getByLabelText('Vice City Circular Radio Wheel');
-    const wheelOptions = within(radioWheel).getAllByRole('option');
-    expect(wheelOptions).toHaveLength(25);
+    // Main deck & Station Directory + FM Tuner Band render all 25 stations
+    const deck = screen.getByLabelText('Now Playing Radio Deck');
+    expect(within(deck).getByText('ON AIR')).toBeTruthy();
+
+    const directory = screen.getByLabelText('Station Directory');
+    const directoryList = within(directory).getByRole('listbox', {
+      name: 'Radio station channels',
+    });
+    expect(within(directoryList).getAllByRole('option')).toHaveLength(25);
+
+    const tunerBand = within(deck).getByRole('listbox', {
+      name: 'FM frequency tuner band',
+    });
+    expect(within(tunerBand).getAllByRole('option')).toHaveLength(25);
+
     for (const station of STATIONS) {
-      const matches = container.querySelectorAll(`[data-station-id="${station.id}"]`);
-      expect(matches.length).toBeGreaterThanOrEqual(1);
+      expect(container.querySelectorAll(`[data-station-id="${station.id}"]`)).toHaveLength(
+        1,
+      );
     }
 
-    // Tune to station 21 via the radio wheel and verify the HUD updates
-    const station21 = STATIONS[20];
-    const station21Option = within(radioWheel).getByRole('option', {
-      name: new RegExp(`Station ${station21.stationNumber}: ${station21.name}`, 'i'),
-    });
-    fireEvent.click(station21Option);
+    // Search filters cleanly to Flash FM
+    const searchInput = within(directory).getByLabelText('Search radio stations');
+    fireEvent.change(searchInput, { target: { value: 'Flash' } });
+    expect(within(directoryList).getAllByRole('option')).toHaveLength(1);
 
+    // Click Flash FM to tune
+    fireEvent.click(within(directoryList).getByRole('option'));
+    const flashFm = STATIONS[13];
     await waitFor(() => {
-      expect(screen.getAllByText(station21.name).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(station21.frequency).length).toBeGreaterThanOrEqual(1);
+      expect(within(deck).getByRole('heading', { name: flashFm.name })).toBeTruthy();
     });
+
+    // Clear search and star Flash FM, then filter by Favorites tab
+    fireEvent.click(within(directory).getByRole('button', { name: 'Clear search' }));
+    expect(within(directoryList).getAllByRole('option')).toHaveLength(25);
+
+    fireEvent.click(
+      within(deck).getByRole('button', { name: `Add ${flashFm.name} to favorites` }),
+    );
+    fireEvent.click(within(directory).getByRole('tab', { name: /Favorites/i }));
+    expect(within(directoryList).getAllByRole('option')).toHaveLength(1);
+  });
+
+  it('opens Audio Settings and Shortcuts modals cleanly', async () => {
+    render(<App />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /power on vice city fm and tune in/i }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Open Settings modal and toggle YouTube fallback
+    fireEvent.click(screen.getByRole('button', { name: 'Audio settings' }));
+    const settingsDialog = screen.getByRole('dialog');
+    expect(within(settingsDialog).getByText('Audio Settings')).toBeTruthy();
+
+    fireEvent.click(
+      within(settingsDialog).getByRole('switch', {
+        name: 'Toggle YouTube Preview Fallback',
+      }),
+    );
+    fireEvent.click(within(settingsDialog).getByRole('button', { name: 'Save Settings' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const savedConfig = JSON.parse(
+      window.localStorage.getItem('gta_vi_radio_config') ?? '{}',
+    );
+    expect(savedConfig.allowYouTubeFallback).toBe(true);
+
+    // Open Keyboard Shortcuts modal
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    expect(screen.getByRole('heading', { name: 'Keyboard Shortcuts' })).toBeTruthy();
   });
 });

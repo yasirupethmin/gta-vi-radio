@@ -132,4 +132,4 @@ wrangler pages deploy dist --project-name gta-vi-radio
 - **`public/_redirects`** — SPA routing fallback (`/* /index.html 200`).
 - **`public/_headers`** — Security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), immutable caching for `/assets/*` and `/icons/*`, and `no-cache` for `/sw.js` and `/manifest.webmanifest`.
 - **PWA (`vite-plugin-pwa`)** — Generates `dist/manifest.webmanifest` and `dist/sw.js` (`autoUpdate`), caching only the app shell and station artwork while keeping external `.opus` / `.m4a` streams `NetworkOnly`.
-- **Runtime Override** — Listeners can also switch or test any custom audio base URL at runtime via the **Audio Source / R2 Setup** button in the top header.
+- **Runtime Override** — Listeners can also switch or test any custom audio base URL at runtime via the **Settings** button in the top header.

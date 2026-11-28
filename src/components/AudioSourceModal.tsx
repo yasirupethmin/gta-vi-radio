@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  Check,
-  Copy,
-  Database,
-  Globe,
-  ShieldAlert,
-  Terminal,
-  Tv,
-  X,
-} from 'lucide-react';
+import { Globe, Radio, Tv, X } from 'lucide-react';
+import { normalizeAudioBaseUrl } from '../audio/liveSync';
 import type { ActiveSourceMode, AudioSourceConfig } from '../types/radio';
 
 interface AudioSourceModalProps {
@@ -20,17 +12,29 @@ interface AudioSourceModalProps {
   onSaveConfig: (next: Partial<AudioSourceConfig>) => void;
 }
 
-const EXTRACT_COMMAND = 'python scripts/extract_audio.py';
+const DEFAULT_ENV_URL = normalizeAudioBaseUrl(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? (import.meta.env.VITE_AUDIO_BASE_URL as string | undefined)
+    : undefined,
+);
 
-const PRESET_URLS = [
-  { label: 'Local /audio', value: '/audio' },
-  { label: 'Cloudflare R2', value: 'https://pub-xxxx.r2.dev/stations' },
-  { label: 'Archive.org', value: 'https://archive.org/download/gta-vi-radio' },
-] as const;
+function getConnectionStatusText(
+  mode: ActiveSourceMode,
+  corsFallbackActive: boolean,
+): { label: string; colorClass: string } {
+  if (mode === 'static_audio') {
+    return corsFallbackActive
+      ? { label: 'Connected · Direct audio stream', colorClass: 'text-[#ffb84d]' }
+      : { label: 'Connected · Full spectrum audio', colorClass: 'text-[#05ffa1]' };
+  }
+  if (mode === 'youtube_fallback') {
+    return { label: 'Connected · YouTube preview audio', colorClass: 'text-[#ff7ebc]' };
+  }
+  return { label: 'Disconnected · No active stream', colorClass: 'text-white/55' };
+}
 
 /**
- * Glassmorphic runtime configuration modal for static audio hosting (R2 / Archive.org / local),
- * YouTube IFrame preview fallback toggle, CORS status readout, and audio extraction command.
+ * Clean listener-focused Audio Settings modal for fallback mode and custom stream CDN URL.
  */
 export function AudioSourceModal({
   isOpen,
@@ -44,7 +48,6 @@ export function AudioSourceModal({
   const [draftYoutubeFallback, setDraftYoutubeFallback] = useState(
     config.allowYouTubeFallback,
   );
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,21 +68,13 @@ export function AudioSourceModal({
 
   if (!isOpen) return null;
 
-  const handleCopyCommand = async () => {
-    try {
-      await navigator.clipboard.writeText(EXTRACT_COMMAND);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const statusInfo = getConnectionStatusText(activeSourceMode, corsFallbackActive);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedUrl = draftUrl.trim().replace(/\/+$/, '');
     onSaveConfig({
-      audioBaseUrl: normalizedUrl || '/audio',
+      audioBaseUrl: normalizedUrl || DEFAULT_ENV_URL,
       allowYouTubeFallback: draftYoutubeFallback,
     });
     onClose();
@@ -100,84 +95,51 @@ export function AudioSourceModal({
 
       <form
         onSubmit={handleSubmit}
-        className="vice-glass relative z-10 w-full max-w-xl overflow-hidden rounded-3xl border border-white/15 p-6 shadow-2xl sm:p-7"
+        className="vice-card relative z-10 w-full max-w-lg overflow-hidden rounded-3xl p-6 shadow-2xl"
       >
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#00f0ff] via-[#b967ff] to-[#ff2e93]"
-        />
-
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.2em] text-[#00f0ff] uppercase">
-              <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              Audio Hosting &amp; Fallback
-            </p>
             <h2
               id="audio-source-modal-title"
-              className="mt-1 text-xl font-black tracking-tight text-white"
+              className="text-lg font-bold tracking-tight text-white"
             >
-              Configure Static Audio Source
+              Audio Settings
             </h2>
+            <p className="mt-0.5 text-xs text-white/55">
+              Configure fallback playback or point to a custom audio mirror.
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/12 bg-white/5 text-white/70 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#00f0ff]"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white/65 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#00f0ff]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Base URL Input */}
-        <div className="mt-5">
-          <label
-            htmlFor="audio-base-url-input"
-            className="flex items-center gap-2 text-xs font-semibold tracking-wider text-white/80 uppercase"
-          >
-            <Globe className="h-3.5 w-3.5 text-[#ff2e93]" aria-hidden="true" />
-            Static Audio Base URL (no trailing slash)
-          </label>
-          <input
-            id="audio-base-url-input"
-            type="text"
-            value={draftUrl}
-            onChange={(e) => setDraftUrl(e.target.value)}
-            placeholder="https://pub-xxxx.r2.dev/stations or /audio"
-            className="mt-2 w-full rounded-xl border border-white/15 bg-[#080511]/90 px-3.5 py-2.5 font-mono text-sm text-white placeholder:text-white/35 focus:border-[#00f0ff] focus:outline-none"
-          />
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-white/50">Quick presets:</span>
-            {PRESET_URLS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => setDraftUrl(preset.value)}
-                className="cursor-pointer rounded-lg border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/75 transition hover:border-[#00f0ff]/50 hover:text-[#00f0ff]"
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
+        {/* Status Pill */}
+        <div className="vice-surface mt-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs">
+          <Radio className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
+          <span className={`font-medium ${statusInfo.colorClass}`}>
+            {statusInfo.label}
+          </span>
         </div>
 
         {/* YouTube Preview Fallback Toggle */}
-        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <div className="vice-surface mt-4 flex items-center justify-between gap-4 rounded-2xl p-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Tv className="h-4 w-4 text-[#ff2e93]" aria-hidden="true" />
-              <span className="text-sm font-bold text-white">
-                YouTube Preview Fallback
+              <span className="text-sm font-semibold text-white">
+                YouTube Audio Fallback
               </span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-white/60">
-              Automatically fall back to hidden audio-only YouTube IFrame playback when static{' '}
-              <code className="font-mono text-white/80">.opus</code> /{' '}
-              <code className="font-mono text-white/80">.m4a</code> files are missing.
+            <p className="mt-1 text-xs leading-relaxed text-white/55">
+              Automatically stream audio via hidden YouTube player if the primary station server is unreachable.
             </p>
           </div>
 
@@ -189,7 +151,7 @@ export function AudioSourceModal({
             onClick={() => setDraftYoutubeFallback((prev) => !prev)}
             className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:outline-2 focus-visible:outline-[#00f0ff] ${
               draftYoutubeFallback
-                ? 'border-[#ff2e93] bg-[#ff2e93]/40'
+                ? 'border-[#ff2e93] bg-[#ff2e93]/45'
                 : 'border-white/20 bg-white/10'
             }`}
           >
@@ -201,74 +163,56 @@ export function AudioSourceModal({
           </button>
         </div>
 
-        {/* CORS & Runtime Engine Status */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-4 py-3 text-xs">
-          <div className="flex items-center gap-2">
-            <ShieldAlert
-              className={`h-4 w-4 ${
-                corsFallbackActive ? 'text-[#ffb84d]' : 'text-[#05ffa1]'
-              }`}
-              aria-hidden="true"
-            />
-            <span className="text-white/75">Web Audio CORS Status:</span>
-            <span
-              className={`font-mono font-bold ${
-                corsFallbackActive ? 'text-[#ffb84d]' : 'text-[#05ffa1]'
-              }`}
-            >
-              {corsFallbackActive ? 'CORS FALLBACK ACTIVE' : 'FULL FFT ENABLED'}
-            </span>
-          </div>
-          <span className="font-mono text-[11px] text-white/55 uppercase">
-            Source: {activeSourceMode}
-          </span>
-        </div>
+        {/* Base URL Input */}
+        <div className="mt-4">
+          <label
+            htmlFor="audio-base-url-input"
+            className="flex items-center gap-2 text-xs font-semibold text-white/80"
+          >
+            <Globe className="h-3.5 w-3.5 text-[#00f0ff]" aria-hidden="true" />
+            Stream Server Base URL
+          </label>
+          <input
+            id="audio-base-url-input"
+            type="text"
+            value={draftUrl}
+            onChange={(e) => setDraftUrl(e.target.value)}
+            placeholder={DEFAULT_ENV_URL}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-black/45 px-3.5 py-2.5 font-mono text-xs text-white placeholder:text-white/35 focus:border-[#00f0ff] focus:outline-none"
+          />
 
-        {/* One-line Extraction Command */}
-        <div className="mt-4 rounded-2xl border border-white/10 bg-[#07040f]/90 p-3.5">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/65 uppercase">
-              <Terminal className="h-3.5 w-3.5 text-[#00f0ff]" aria-hidden="true" />
-              Extract All 25 Stations (yt-dlp / ffmpeg)
-            </span>
-
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleCopyCommand}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition hover:border-[#00f0ff]/60 hover:text-[#00f0ff]"
+              onClick={() => setDraftUrl(DEFAULT_ENV_URL)}
+              className="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/75 transition hover:border-white/25 hover:text-white"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-[#05ffa1]" aria-hidden="true" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy Command
-                </>
-              )}
+              Reset Default
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftUrl('/audio')}
+              className="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/75 transition hover:border-white/25 hover:text-white"
+            >
+              Local (/audio)
             </button>
           </div>
-          <code className="block overflow-x-auto rounded-lg bg-black/50 px-3 py-2 font-mono text-xs text-[#00f0ff]">
-            {EXTRACT_COMMAND}
-          </code>
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10"
+            className="cursor-pointer rounded-xl border border-white/12 bg-white/5 px-4 py-2 text-xs font-semibold text-white/75 transition hover:bg-white/10 hover:text-white"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="cursor-pointer rounded-xl bg-gradient-to-r from-[#ff2e93] to-[#00f0ff] px-5 py-2 text-xs font-extrabold tracking-wider text-white uppercase shadow-[0_0_22px_rgba(255,46,147,0.4)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[#00f0ff]"
+            className="cursor-pointer rounded-xl bg-gradient-to-r from-[#ff2e93] to-[#ffb84d] px-5 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-[#00f0ff]"
           >
-            Save &amp; Apply
+            Save Settings
           </button>
         </div>
       </form>

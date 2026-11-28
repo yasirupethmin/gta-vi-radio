@@ -4,7 +4,7 @@ Guide for AI coding agents and human maintainers working on this repository.
 
 ## Project Overview
 
-- **App:** `VICE CITY FM — GTA VI Radio` (`gta-vi-radio`), a zero-backend, audio-only Progressive Web App (PWA) streaming all **25 curated GTA VI radio stations** with a circular Vice City neon Radio Wheel, 24/7 deterministic broadcast sync, synthesized 150 ms FM tuning static, lock-screen Media Session controls, and a canvas spectrum visualizer.
+- **App:** `VICE CITY FM — GTA VI Radio` (`gta-vi-radio`), a zero-backend, audio-only Progressive Web App (PWA) streaming all **25 curated GTA VI radio stations** with a searchable station directory, interactive FM frequency tuner scale, 24/7 deterministic broadcast sync, sleep timer, synthesized 150 ms FM tuning static, lock-screen Media Session controls, and a canvas spectrum visualizer.
 - **Live Frontend (Cloudflare Pages):** `https://gta-vi-radio.pages.dev` (project name: `gta-vi-radio`, production branch: `main`).
 - **Live Audio CDN (Cloudflare R2):** Bucket `gta-vi-radio` (`ENAM`), public base URL `https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio` (`50` static files: `25` `.opus` + `25` `.m4a`, `7.77 GB` total — within R2's 10 GB free tier).
 - **Zero-Backend Rule:** Do not introduce a server or proxy. All audio streams directly from static object storage via HTTP `Range` requests (with an optional listener-toggled YouTube IFrame preview fallback).
@@ -18,12 +18,13 @@ Guide for AI coding agents and human maintainers working on this repository.
 | `src/types/radio.ts` | TypeScript contracts (`RadioStation`, `PlaybackStatus`, `ActiveSourceMode`, `AudioSourceConfig`). |
 | `src/data/stations.json` | **Single source of truth** for all 25 stations (`id`, `slug`, `youtubeId`, `youtubeUrl`, `frequency`, neon colors, `estimatedDurationSec`, `audioSources`). All 25 durations were measured from extracted audio via `ffprobe`. |
 | `src/data/stations.ts` | Imports `stations.json` directly (`STATIONS`, `getStationById`) so duration updates flow straight into builds. |
+| `src/data/stationHelpers.ts` | Genre category grouping (`Pop & 80s`, `Hip-Hop & R&B`, `Rock & Country`, `Global & Club`, `Jazz, Blues & Talk`), frequency parsing, and compact duration/track helpers. |
 | `src/audio/useRadioEngine.ts` | Core playback hook: `.opus` primary with `.m4a` fallback, CORS-safe Web Audio `AnalyserNode` (automatically retries without `crossOrigin` if storage lacks CORS so audio never mutes), `localStorage` persistence (`gta_vi_radio_*`), `SIGNAL LOST` state, and YouTube fallback hookup. |
 | `src/audio/liveSync.ts` | Deterministic 24/7 offset (`Math.floor(timestampMs / 1000) % durationSec`), time formatting, and audio URL builders (`normalizeAudioBaseUrl`, `buildStationAudioUrls`). |
 | `src/audio/staticSfx.ts` | 150 ms Web Audio API white-noise static burst on station switch + mobile audio unlock. |
 | `src/audio/mediaSession.ts` | Lock-screen / media-key metadata and controls via `navigator.mediaSession`. |
 | `src/audio/youtubeFallback.ts` | Lazy-loaded hidden YouTube IFrame API controller used only when enabled by the user. |
-| `src/components/` | `PowerOnOverlay`, `RadioWheel` (desktop 25-segment wheel), `NowTunedHud`, `Visualizer`, `MobileStationBar`, `AudioSourceModal`, `StationArtwork`. |
+| `src/components/` | `PowerOnOverlay`, `HeaderBar`, `NowPlayingDeck`, `FmTunerScale`, `Visualizer`, `StationDirectory`, `MobileMiniPlayer`, `AudioSourceModal`, `ShortcutsModal`, `StationArtwork`. |
 | `public/_headers` | Cloudflare Pages security headers, immutable caching for `/assets/*` & `/icons/*`, `no-cache` for `/sw.js` & `/manifest.webmanifest`. |
 | `public/_redirects` | Cloudflare Pages SPA fallback (`/* /index.html 200`). |
 | `vite.config.ts` | Vite + Tailwind v4 + Vitest (`jsdom`) + `vite-plugin-pwa` config. Keeps `.opus`/`.m4a` streams `NetworkOnly` in Workbox so large streams never fill browser cache. |
@@ -40,7 +41,7 @@ Run from repo root (`c:\gta vi`):
 
 ```powershell
 npm run typecheck   # tsc --noEmit
-npm test            # vitest run (2 test files, 15 tests)
+npm test            # vitest run (2 test files, 16 tests)
 npm run build       # tsc --noEmit && vite build + PWA service worker generation into dist/
 ```
 

@@ -6,19 +6,17 @@ interface StationArtworkProps {
   station: RadioStation;
   className?: string;
   iconClassName?: string;
-  isSpinning?: boolean;
   alt?: string;
 }
 
 /**
  * Displays station cover artwork with automatic fallback to the station's
- * signature neon gradient and vinyl disc emblem if thumbnail loading fails.
+ * signature gradient and vinyl disc emblem if thumbnail loading fails.
  */
 export function StationArtwork({
   station,
   className = 'w-full h-full',
-  iconClassName = 'w-8 h-8',
-  isSpinning = false,
+  iconClassName = 'w-7 h-7',
   alt,
 }: StationArtworkProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -41,9 +39,7 @@ export function StationArtwork({
       ) : (
         <div className="flex h-full w-full items-center justify-center">
           <Disc3
-            className={`${iconClassName} text-white/80 drop-shadow-[0_0_12px_rgba(255,255,255,0.45)] ${
-              isSpinning ? 'animate-vice-spin' : ''
-            }`}
+            className={`${iconClassName} text-white/80`}
             aria-hidden="true"
           />
         </div>
@@ -53,7 +49,7 @@ export function StationArtwork({
 }
 
 /**
- * Formats seconds into MM:SS or HH:MM:SS for radio playback readouts.
+ * Formats seconds into MM:SS or H:MM:SS for radio playback readouts.
  */
 export function formatTime(totalSeconds: number): string {
   if (!Number.isFinite(totalSeconds) || totalSeconds < 0) {
@@ -80,7 +76,7 @@ export interface StatusDisplayMeta {
 }
 
 /**
- * Maps PlaybackStatus into consistent neon HUD badge styling and copy.
+ * Maps PlaybackStatus into clean, user-friendly status badge metadata.
  */
 export function getStatusMeta(status: PlaybackStatus): StatusDisplayMeta {
   switch (status) {
@@ -88,55 +84,38 @@ export function getStatusMeta(status: PlaybackStatus): StatusDisplayMeta {
       return {
         label: 'ON AIR',
         dotColor: '#05ffa1',
-        badgeClasses:
-          'border-[#05ffa1]/45 bg-[#05ffa1]/15 text-[#05ffa1] shadow-[0_0_16px_rgba(5,255,161,0.25)]',
+        badgeClasses: 'border-[#05ffa1]/35 bg-[#05ffa1]/12 text-[#05ffa1]',
         isLivePulse: true,
       };
     case 'tuning':
     case 'loading':
       return {
-        label: 'TUNING...',
+        label: 'TUNING',
         dotColor: '#ffb84d',
-        badgeClasses:
-          'border-[#ffb84d]/45 bg-[#ffb84d]/15 text-[#ffb84d] shadow-[0_0_16px_rgba(255,184,77,0.22)]',
+        badgeClasses: 'border-[#ffb84d]/35 bg-[#ffb84d]/12 text-[#ffb84d]',
         isLivePulse: true,
       };
     case 'signal_lost':
       return {
         label: 'SIGNAL LOST',
         dotColor: '#ff3e6c',
-        badgeClasses:
-          'border-[#ff3e6c]/55 bg-[#ff3e6c]/15 text-[#ff5c85] shadow-[0_0_18px_rgba(255,62,108,0.28)]',
+        badgeClasses: 'border-[#ff3e6c]/45 bg-[#ff3e6c]/14 text-[#ff6b8f]',
         isLivePulse: false,
       };
     case 'paused':
       return {
         label: 'PAUSED',
         dotColor: '#00f0ff',
-        badgeClasses:
-          'border-[#00f0ff]/40 bg-[#00f0ff]/12 text-[#00f0ff]',
+        badgeClasses: 'border-[#00f0ff]/35 bg-[#00f0ff]/10 text-[#66f6ff]',
         isLivePulse: false,
       };
     case 'locked':
     default:
       return {
         label: 'STANDBY',
-        dotColor: '#b967ff',
-        badgeClasses:
-          'border-white/20 bg-white/8 text-white/75',
+        dotColor: '#a78bfa',
+        badgeClasses: 'border-white/15 bg-white/6 text-white/70',
         isLivePulse: false,
       };
   }
-}
-
-/**
- * Generates a short uppercase callsign abbreviation for the circular Radio Wheel.
- */
-export function getStationShortTag(station: RadioStation): string {
-  const num = String(station.stationNumber).padStart(2, '0');
-  const cleaned = station.name
-    .replace(/\b(radio|fm|records)\b/gi, '')
-    .trim();
-  const token = (cleaned.split(/\s+/)[0] || station.name.split(/\s+/)[0] || num).toUpperCase();
-  return token.slice(0, 6);
 }
