@@ -1,55 +1,86 @@
-# VICE CITY FM — GTA VI Radio (25 Stations · $0 Hosting)
+# VICE CITY FM — GTA VI Radio
 
-A 100% free, zero-backend **GTA VI Radio** audio-streaming Progressive Web App (PWA) featuring all **25 curated stations**, a clean dark glass player deck with an interactive FM tuner scale, searchable & genre-filterable station directory, sleep timer, 24/7 live broadcast timestamp sync, synthesized FM tuning static, native lock-screen controls, and static audio hosting on **Cloudflare R2** + **Cloudflare Pages**.
+> **25 curated GTA VI radio stations streaming live 24/7 — zero backend, $0/month hosting.**
+>
+> **Live App:** [https://gta-vi-radio.pages.dev](https://gta-vi-radio.pages.dev) · **Repo:** [github.com/yasirupethmin/gta-vi-radio](https://github.com/yasirupethmin/gta-vi-radio)
 
----
-
-## Current Status: Live & Verified ($0/month)
-
-- **Live Frontend (Cloudflare Pages):** [https://gta-vi-radio.pages.dev](https://gta-vi-radio.pages.dev) (`gta-vi-radio` project, built with `VITE_AUDIO_BASE_URL=https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio`).
-- **Live Audio CDN (Cloudflare R2):** Bucket `gta-vi-radio` (`ENAM`) serving all **50 static audio files** (`25` `.opus` + `25` `.m4a`, `7.77 GB` total — within R2's `10 GB` free tier) under `audio/` with CORS (`scripts/r2-cors.json`), `Cache-Control: public, max-age=31536000, immutable`, and verified HTTP `206 Partial Content` byte-range streaming.
-- **Exact Station Durations (`25/25`):** All 25 station durations in [`src/data/stations.json`](src/data/stations.json) were measured via `ffprobe` from the extracted `.opus` files (`src/data/stations.ts` imports `stations.json` directly).
-- **Full Static-Audio Engine & Clean UI:** `.opus` -> `.m4a` fallback, CORS-safe Web Audio `AnalyserNode`, 150 ms tuning static SFX, 24/7 live timestamp sync, Media Session API, searchable/categorized 25-station directory, interactive FM frequency tuner rail, sleep timer, mobile scroll-aware mini-player, `SIGNAL LOST` recovery + optional YouTube Audio Fallback.
-- **Extraction, Conversion & Upload Kit (`scripts/`):** `extract_audio.py`, `convert_m4a.py` (parallel `128k` AAC `+faststart` local converter), `r2-cors.json`, `upload_r2.ps1`, `upload_r2.sh`.
-- **AI & Maintainer Guide:** See [`AGENTS.md`](AGENTS.md) for architecture, invariants, and operational gotchas discovered during extraction, R2 upload, and Pages deployment.
-- **Verified locally & remotely:**
-  - `npm run typecheck` (`tsc --noEmit`) — passed
-  - `npm test` (`vitest run`) — `2` files, `16/16` tests passed (jsdom mocks)
-  - `npm run build` (`tsc --noEmit && vite build` + `PWA v2.0.0`) — passed, generated `dist/`
-  - Live `https://gta-vi-radio.pages.dev` & R2 Range checks — HTTP `200`, `X-Content-Type-Options: nosniff`, `manifest.webmanifest` `200`, R2 `206 Partial Content` + `Access-Control-Allow-Origin: *` (`audio/ogg; codecs=opus` & `audio/mp4`).
+A clean, audio-only Progressive Web App (PWA) built with **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Web Audio API**, streaming static `.opus` (with `.m4a` AAC fallback) over HTTP Range requests from **Cloudflare R2** (`7.77 GB` total across 50 files) and hosted on **Cloudflare Pages**.
 
 ---
 
-## What Was Built
+## Key Features
 
-### 1. Curated 25-Station Dataset
-- **[`src/types/radio.ts`](src/types/radio.ts)** — TypeScript contracts (`RadioStation`, `PlaybackStatus`, `ActiveSourceMode`, `AudioSourceConfig`).
-- **[`src/data/stations.ts`](src/data/stations.ts)** & **[`src/data/stations.json`](src/data/stations.json)** — All 25 YouTube stations verified via YouTube's no-API-key oEmbed endpoint (`25/25` resolved), assigned unique IDs (`01`–`25`), ASCII slugs (`01-radio-on-u` to `25-circoloco-records-radio`), FM frequencies (`87.9 FM`–`107.7 FM`), genres, taglines, neon color palettes, `ffprobe`-measured `estimatedDurationSec`, and `.opus` / `.m4a` filenames.
+- **Clean Dark Glass UI:** Responsive two-column desktop player & station directory, adaptive station ambient tinting, and a scroll-aware mobile mini-player ([`MobileMiniPlayer.tsx`](src/components/MobileMiniPlayer.tsx)).
+- **Search & Genre Filtering:** Instant search by name, genre, FM frequency, tagline, or channel number (`/`), plus category tabs (`All`, `Favorites`, `Pop & 80s`, `Hip-Hop & R&B`, `Rock & Country`, `Global & Club`, `Jazz, Blues & Talk`).
+- **Interactive FM Frequency Dial:** Visual `87.9 – 107.7 MHz` tuner scale with sliding indicator and hover station preview ([`FmTunerScale.tsx`](src/components/FmTunerScale.tsx)).
+- **24/7 Broadcast Sync & Tuning SFX:** Deterministic timestamp sync (`Math.floor(Date.now() / 1000) % duration`), `From 00:00` on-demand reset, seekable scrub bar, and synthesized 150 ms FM static burst on station switches ([`staticSfx.ts`](src/audio/staticSfx.ts)).
+- **Live Spectrum Visualizer:** HiDPI canvas FFT visualizer powered by Web Audio `AnalyserNode` with automatic non-CORS audio fallback ([`Visualizer.tsx`](src/components/Visualizer.tsx)).
+- **Listener Extras:** Sleep timer (`15m`–`90m`), station shuffle (`R`), persistent Favorites, shareable `?station=<id>` deep-links, lock-screen Media Session controls, optional YouTube Audio Fallback, and installable PWA support.
 
-### 2. Static Audio Engine & Live 24/7 Sync
-- **[`src/audio/useRadioEngine.ts`](src/audio/useRadioEngine.ts)** — Streams static `.opus` (primary) with automatic `.m4a` fallback (for universal iOS Safari/AAC support) from `VITE_AUDIO_BASE_URL` or runtime `localStorage` config. Includes dual-`<audio>` CORS-safe Web Audio routing (if a storage bucket lacks CORS headers, it automatically retries without `crossOrigin` so audio never mutes), Favorites & volume persistence, resilient `SIGNAL LOST` handling, and an optional YouTube preview fallback.
-- **[`src/audio/liveSync.ts`](src/audio/liveSync.ts)** — Calculates live broadcast offsets (`Math.floor(Date.now() / 1000) % duration`) so tuning between stations feels like live 24/7 radio, plus a `00:00` mode toggle.
-- **[`src/audio/staticSfx.ts`](src/audio/staticSfx.ts)** — Synthesizes a 150ms Web Audio API white-noise FM static burst on station change and unlocks mobile audio on first tap.
-- **[`src/audio/mediaSession.ts`](src/audio/mediaSession.ts)** — Populates `navigator.mediaSession` with station artwork, frequency, genre, and lock-screen Play / Pause / Previous / Next / Seek controls for mobile background playback.
-- **[`src/audio/youtubeFallback.ts`](src/audio/youtubeFallback.ts)** — Lazy-loaded hidden YouTube IFrame API controller used **only** when static audio files are not hosted yet and **YouTube Preview Fallback** is explicitly enabled by the listener.
+---
 
-### 3. Clean Vice City Glass UI & PWA
-- **[`src/App.tsx`](src/App.tsx)** & **[`src/index.css`](src/index.css)** — Clean dark glass theme with subtle per-station ambient tint, `?station=<id>` deep-linking, PWA install capture, sleep timer, and global keyboard shortcuts (`←`/`→` tune, `Space` play/pause, `↑`/`↓` volume, `R` random, `M` mute, `F` favorite, `L` live sync, `/` search, `?` help).
-- **[`src/components/PowerOnOverlay.tsx`](src/components/PowerOnOverlay.tsx)** — Clean `"Tune In"` launch screen with preset station preview & channel stepping.
-- **[`src/components/HeaderBar.tsx`](src/components/HeaderBar.tsx)** — Top bar with live status, sleep timer presets (`15m`–`90m`), keyboard shortcuts trigger, PWA install action, and settings trigger.
-- **[`src/components/NowPlayingDeck.tsx`](src/components/NowPlayingDeck.tsx)** & **[`src/components/FmTunerScale.tsx`](src/components/FmTunerScale.tsx)** — Player card with station artwork, share link, spectrum visualizer, interactive `87.9–107.7 FM` tuner scale, `LIVE 24/7` vs `From 00:00`, shuffle/transport/volume, and friendly stream recovery.
-- **[`src/components/Visualizer.tsx`](src/components/Visualizer.tsx)** — Minimal HiDPI canvas spectrum visualizer powered by Web Audio `AnalyserNode`.
-- **[`src/components/StationDirectory.tsx`](src/components/StationDirectory.tsx)** & **[`src/data/stationHelpers.ts`](src/data/stationHelpers.ts)** — Searchable, genre- & favorites-filtered 25-station browser for both desktop and mobile.
-- **[`src/components/MobileMiniPlayer.tsx`](src/components/MobileMiniPlayer.tsx)** — Scroll-aware sticky mobile mini-player shown only when scrolling down into the station list.
-- **[`src/components/AudioSourceModal.tsx`](src/components/AudioSourceModal.tsx)** & **[`src/components/ShortcutsModal.tsx`](src/components/ShortcutsModal.tsx)** — Listener-friendly settings modal (YouTube Audio Fallback + custom stream server URL) and keyboard shortcuts reference.
-- **[`vite.config.ts`](vite.config.ts)**, **[`public/icons/`](public/icons/)**, **[`public/_headers`](public/_headers)**, **[`public/_redirects`](public/_redirects)** — Installable PWA (`vite-plugin-pwa`, keeping external audio streams `NetworkOnly` so they don't fill browser cache) and Cloudflare Pages routing/caching headers.
+## Keyboard Shortcuts
 
-### 4. Extraction, Conversion, Upload & QA Verification
-- **[`scripts/extract_audio.py`](scripts/extract_audio.py)** — Extracts YouTube stations into `.opus` / `.m4a` files and updates `estimatedDurationSec` in `src/data/stations.json`.
-- **[`scripts/convert_m4a.py`](scripts/convert_m4a.py)** — Parallel local `.opus` -> `.m4a` (`128 kbps` AAC, `-movflags +faststart`) converter that cuts YouTube requests in half and keeps all 50 files (`7.77 GB`) under R2's 10 GB free tier.
-- **[`scripts/r2-cors.json`](scripts/r2-cors.json)**, **[`scripts/upload_r2.ps1`](scripts/upload_r2.ps1)**, **[`scripts/upload_r2.sh`](scripts/upload_r2.sh)** — Upload helpers for Cloudflare R2 (`wrangler` / `rclone`) and Internet Archive (`ia`).
-- **Tests & Docs:** [`AGENTS.md`](AGENTS.md), [`DEPLOYMENT.md`](DEPLOYMENT.md), [`src/audio/__tests__/audioEngine.test.ts`](src/audio/__tests__/audioEngine.test.ts) & [`src/__tests__/stationsAndUi.test.tsx`](src/__tests__/stationsAndUi.test.tsx) (`16/16` passing via `npm test`).
-- **Runtime Override:** Listeners can switch stream mirror URLs or toggle **YouTube Audio Fallback** at runtime via the **Settings** button in the top header.
+| Key | Action |
+| --- | --- |
+| `Space` | Play / Pause (`Shift + Space` toggles Mute) |
+| `←` / `→` | Previous / Next station |
+| `↑` / `↓` | Volume `+5%` / `-5%` |
+| `R` | Random station |
+| `F` | Toggle Favorite on active station |
+| `L` | Toggle Live 24/7 broadcast sync |
+| `M` | Mute / Unmute |
+| `/` | Focus station search |
+| `?` | Open Keyboard Shortcuts modal |
+
+---
+
+## Station Lineup (25 Channels)
+
+| # | Frequency | Station | Genre | Runtime |
+| --- | --- | --- | --- | --- |
+| `01` | `87.9 FM` | Radio On-U | Dub / Post-Punk / Reggae | 50m |
+| `02` | `88.5 FM` | Stockyard FM | Southern Rock / Americana | 2h 38m |
+| `03` | `89.3 FM` | Worldwide FM | Global Beats / Eclectic | 2h 1m |
+| `04` | `90.1 FM` | Gloriana Blues Radio | Southern Blues / Soul | 1h 30m |
+| `05` | `90.9 FM` | Thrillbilly Mud Club Radio | Outlaw Country / Mud Rock | 1h 24m |
+| `06` | `91.7 FM` | Symphony FM | Classical / Orchestral | 2h 17m |
+| `07` | `92.5 FM` | The Wipe | Surf Rock / Garage Punk | 3h 20m |
+| `08` | `106.6 FM` | The Chamber 106.6 | Underground Hip-Hop / Boom Bap | 1h 51m |
+| `09` | `93.3 FM` | Leonida Jazz Radio | Smooth & Contemporary Jazz | 3h |
+| `10` | `94.1 FM` | Kaleidoscope FM | Psychedelic Indie / Dream Pop | 1h 28m |
+| `11` | `94.9 FM` | WKTT | Talk Radio / Satire | 1h 45m |
+| `12` | `95.7 FM` | Dirty South Classics | Southern Hip-Hop / Crunk | 2h 54m |
+| `13` | `96.5 FM` | Back Country Radio | Classic Country / Folk | 1h 24m |
+| `14` | `97.5 FM` | Flash FM | 80s Pop / New Wave | 5h 45m |
+| `15` | `99.1 FM` | The Sniper of La Perle | Noir Synthwave / Darkwave | 40m |
+| `16` | `99.9 FM` | The Vault Radio | Throwback R&B / Classic Hip-Hop | 1h 24m |
+| `17` | `100.7 FM` | Radio La Ola | Latin Pop / Reggaeton | 2h 11m |
+| `18` | `98.3 FM` | Emotion 98.3 | Power Ballads / Soft Rock | 3h 3m |
+| `19` | `101.5 FM` | Honey FM | Modern R&B / Neo-Soul | 5h 30m |
+| `20` | `102.3 FM` | Cocoteo FM | Dembow / Caribbean Urban | 1h 49m |
+| `21` | `103.5 FM` | Vice City FM | 80s Synth-Pop & Dance | 6h 9m |
+| `22` | `104.3 FM` | AfroBank FM | Afrobeats / Amapiano | 2h 26m |
+| `23` | `105.1 FM` | V-Rock | Hard Rock / Heavy Metal | 5h 21m |
+| `24` | `105.9 FM` | VCRR | Classic & Arena Rock | 4h 28m |
+| `25` | `107.7 FM` | Circoloco Records Radio | House / Melodic Techno | 1h 47m |
+
+All 25 station durations in [`src/data/stations.json`](src/data/stations.json) were measured from extracted `.opus` audio via `ffprobe`.
+
+---
+
+## Tech Stack & Architecture
+
+- **Frontend:** React 19, TypeScript 7, Tailwind CSS v4, Lucide icons, Vite 8, `vite-plugin-pwa` (Workbox `NetworkOnly` for `.opus`/`.m4a` streams so multi-hundred-MB files never fill browser storage).
+- **Audio Engine (`src/audio/`):**
+  - [`useRadioEngine.ts`](src/audio/useRadioEngine.ts) — `.opus` primary + `.m4a` fallback, CORS-safe `AnalyserNode` (automatically falls back to plain `<audio>` when CORS headers are absent), `localStorage` persistence, `SIGNAL LOST` handling, and optional YouTube IFrame fallback.
+  - [`liveSync.ts`](src/audio/liveSync.ts) — 24/7 offset math and audio URL helpers.
+  - [`staticSfx.ts`](src/audio/staticSfx.ts) — Bandpass-filtered white noise tuning static + mobile audio unlock.
+  - [`mediaSession.ts`](src/audio/mediaSession.ts) — Lock-screen / media-key metadata and controls.
+  - [`youtubeFallback.ts`](src/audio/youtubeFallback.ts) — Lazy-loaded hidden YouTube IFrame controller when enabled by the listener.
+- **Infrastructure (`$0/month`):**
+  - **Frontend CDN:** Cloudflare Pages (`https://gta-vi-radio.pages.dev`, `public/_headers`, `public/_redirects`).
+  - **Static Audio CDN:** Cloudflare R2 bucket `gta-vi-radio` (`https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio`, `50` files, `7.77 GB` within R2's `10 GB` free tier) with CORS (`scripts/r2-cors.json`) and HTTP `206 Partial Content` streaming.
 
 ---
 
@@ -57,61 +88,38 @@ A 100% free, zero-backend **GTA VI Radio** audio-streaming Progressive Web App (
 
 ```bash
 npm install
-npm run dev        # Start local dev server
-npm run typecheck  # TypeScript strict check
-npm test           # Run Vitest unit & UI smoke tests (16 tests)
-npm run build      # Build production PWA into dist/
+npm run dev        # Start Vite dev server
+npm run typecheck  # TypeScript check (tsc --noEmit)
+npm test           # Run Vitest unit & UI tests (2 files, 16 tests)
+npm run build      # Typecheck + production Vite & PWA build into dist/
 ```
+
+Copy [`.env.example`](.env.example) to `.env` if you want to point `VITE_AUDIO_BASE_URL` at a custom Cloudflare R2 bucket, Internet Archive item, or local `/audio` folder.
 
 ---
 
-## Re-Extracting, Uploading & Redeploying (Maintenance Guide)
+## Maintenance: Re-Extracting, Uploading & Redeploying
 
-If you add or update stations in `src/data/stations.json`, follow this tested workflow (see [`AGENTS.md`](AGENTS.md) for full details):
+See [`AGENTS.md`](AGENTS.md) for AI/maintainer architecture invariants and [`DEPLOYMENT.md`](DEPLOYMENT.md) for full deployment instructions.
 
-### Step 1 — Extract Audio Files
-Prerequisites: **Python 3.9+**, **`yt-dlp[default]`** (includes `yt-dlp-ejs` for YouTube JS challenges), **Node.js** (`--js-runtimes node`), and **`ffmpeg`** / **`ffprobe`**:
+### 1. Extract Audio Files
+Prerequisites: **Python 3.9+**, **`yt-dlp[default]`** (`pip install -U "yt-dlp[default]"`), **Node.js** (`--js-runtimes node`), and **`ffmpeg` / `ffprobe`**:
 ```powershell
-# Windows quick install
-pip install -U "yt-dlp[default]"
-winget install Gyan.FFmpeg
-```
-Recommended two-step extraction (halves YouTube requests and keeps total size under R2's `10 GB` free tier):
-```powershell
-# 1. Export cookies from a signed-in Incognito YouTube tab (close Incognito without logging out)
+# Export Netscape cookies from a signed-in Incognito YouTube tab, then run two-step extraction:
 python scripts/extract_audio.py --format opus --skip-existing --cookies "$env:USERPROFILE\Downloads\cookies.txt"
-
-# 2. Convert .opus -> faststart 128k .m4a locally in parallel (zero YouTube requests)
 python scripts/convert_m4a.py --workers 4
 ```
-> Tips:
-> - On Windows, Chrome locks its cookie database (`Could not copy Chrome cookie database`), so exporting a Netscape `cookies.txt` file outside the repo (or matching `*cookies*.txt`, gitignored) is much more reliable than `--cookies-from-browser chrome`.
-> - In Command Prompt (`cmd.exe`), use `%USERPROFILE%\Downloads\cookies.txt` instead of `$env:USERPROFILE\Downloads\cookies.txt`.
-> - Use `--only 01,14` to re-extract specific stations.
 
-### Step 2 — Upload Audio to Cloudflare R2 ($0/month · 10 GB Free)
-1. Ensure bucket `gta-vi-radio` has public `r2.dev` access and CORS (`scripts/r2-cors.json`) applied.
-2. Upload `.opus` (`audio/ogg; codecs=opus`) and `.m4a` (`audio/mp4`) under `audio/` with `Cache-Control: public, max-age=31536000, immutable`.
-   > **Important (>300 MiB files):** Stations `02`, `14`, `19`, and `21` include files between `305 MB` and `342 MB`, which exceed R2's 300 MiB single-PUT limit (`wrangler r2 object put`). Use **S3 multipart upload** (`rclone` via `.\scripts\upload_r2.ps1 -Provider rclone -Bucket r2:gta-vi-radio -Prefix audio` or an S3 SDK like `boto3` against `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`).
-3. Live audio base URL:
-   `https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio`
-
-### Step 3 — Rebuild & Redeploy Frontend to Cloudflare Pages ($0/month)
+### 2. Upload Audio to Cloudflare R2
+Stations `02`, `14`, `19`, and `21` include files between `305 MB` and `342 MB`, exceeding R2's 300 MiB single-PUT limit (`wrangler r2 object put`). Use S3 multipart upload (`rclone` via `scripts/upload_r2.ps1` / `.sh`, or `boto3`):
 ```powershell
-# Reads VITE_AUDIO_BASE_URL from .env (or set $env:VITE_AUDIO_BASE_URL)
-npm run typecheck
-npm test
-npm run build
+.\scripts\upload_r2.ps1 -Provider rclone -Bucket r2:gta-vi-radio -Prefix audio
+```
 
-# Install Wrangler globally once, authenticate, and deploy dist/
-npm install -g wrangler
-wrangler login
+### 3. Deploy Frontend to Cloudflare Pages
+```powershell
+npm run typecheck && npm test && npm run build
 wrangler pages deploy dist --project-name gta-vi-radio
 ```
-*(Or connect this GitHub repo in **Cloudflare Dashboard → Workers & Pages** with build command `npm run build`, output directory `dist`, and `VITE_AUDIO_BASE_URL=https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio`.)*
 
-> **Note:** Listeners can also test any custom R2 / Archive.org URL or toggle **YouTube Preview Fallback** at runtime via the **Audio Source / R2 Setup** modal in the header.
-
----
-
-See [`DEPLOYMENT.md`](DEPLOYMENT.md) for deployment details and [`AGENTS.md`](AGENTS.md) for AI/developer architecture notes.
+> **Runtime Override:** Listeners can switch stream mirror URLs or toggle **YouTube Audio Fallback** at any time via the **Settings** button in the top header.

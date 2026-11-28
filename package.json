@@ -1,9 +1,32 @@
 {
   "name": "gta-vi-radio",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Vice City FM — 25 GTA VI Radio Stations free static audio streaming app",
+  "description": "Vice City FM — 25 GTA VI Radio Stations streaming live 24/7 in a zero-backend PWA",
+  "homepage": "https://gta-vi-radio.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yasirupethmin/gta-vi-radio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yasirupethmin/gta-vi-radio/issues"
+  },
+  "keywords": [
+    "gta-vi",
+    "gta-6",
+    "vice-city",
+    "radio",
+    "pwa",
+    "web-audio-api",
+    "react",
+    "typescript",
+    "tailwindcss",
+    "cloudflare-pages",
+    "cloudflare-r2"
+  ],
+  "author": "yasirupethmin",
+  "license": "ISC",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -11,9 +34,6 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",

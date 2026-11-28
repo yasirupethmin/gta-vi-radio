@@ -5,6 +5,7 @@ Guide for AI coding agents and human maintainers working on this repository.
 ## Project Overview
 
 - **App:** `VICE CITY FM — GTA VI Radio` (`gta-vi-radio`), a zero-backend, audio-only Progressive Web App (PWA) streaming all **25 curated GTA VI radio stations** with a searchable station directory, interactive FM frequency tuner scale, 24/7 deterministic broadcast sync, sleep timer, synthesized 150 ms FM tuning static, lock-screen Media Session controls, and a canvas spectrum visualizer.
+- **Repository:** `https://github.com/yasirupethmin/gta-vi-radio.git` (`main` branch).
 - **Live Frontend (Cloudflare Pages):** `https://gta-vi-radio.pages.dev` (project name: `gta-vi-radio`, production branch: `main`).
 - **Live Audio CDN (Cloudflare R2):** Bucket `gta-vi-radio` (`ENAM`), public base URL `https://pub-af19efe0f62b4636bc94ef75b727b110.r2.dev/audio` (`50` static files: `25` `.opus` + `25` `.m4a`, `7.77 GB` total — within R2's 10 GB free tier).
 - **Zero-Backend Rule:** Do not introduce a server or proxy. All audio streams directly from static object storage via HTTP `Range` requests (with an optional listener-toggled YouTube IFrame preview fallback).
@@ -15,6 +16,9 @@ Guide for AI coding agents and human maintainers working on this repository.
 
 | Path | Purpose |
 | --- | --- |
+| `index.html` | Document entry, `#07050d` theme color, PWA icons, and Open Graph metadata. |
+| `src/index.css` | Tailwind v4 theme variables, `.vice-card` / `.vice-surface` dark glass utilities, sliders, and subtle equalizer animations. |
+| `src/App.tsx` | App shell, `?station=<id\|slug>` deep-linking, `beforeinstallprompt` PWA capture, sleep timer countdown, mobile `IntersectionObserver`, and global keyboard shortcuts (`←`/`→`, `↑`/`↓`, `Space`, `M`, `F`, `L`, `R`, `/`, `?`). |
 | `src/types/radio.ts` | TypeScript contracts (`RadioStation`, `PlaybackStatus`, `ActiveSourceMode`, `AudioSourceConfig`). |
 | `src/data/stations.json` | **Single source of truth** for all 25 stations (`id`, `slug`, `youtubeId`, `youtubeUrl`, `frequency`, neon colors, `estimatedDurationSec`, `audioSources`). All 25 durations were measured from extracted audio via `ffprobe`. |
 | `src/data/stations.ts` | Imports `stations.json` directly (`STATIONS`, `getStationById`) so duration updates flow straight into builds. |
@@ -25,6 +29,8 @@ Guide for AI coding agents and human maintainers working on this repository.
 | `src/audio/mediaSession.ts` | Lock-screen / media-key metadata and controls via `navigator.mediaSession`. |
 | `src/audio/youtubeFallback.ts` | Lazy-loaded hidden YouTube IFrame API controller used only when enabled by the user. |
 | `src/components/` | `PowerOnOverlay`, `HeaderBar`, `NowPlayingDeck`, `FmTunerScale`, `Visualizer`, `StationDirectory`, `MobileMiniPlayer`, `AudioSourceModal`, `ShortcutsModal`, `StationArtwork`. |
+| `src/__tests__/stationsAndUi.test.tsx` | Dataset integrity (`25` stations), `liveSync` helpers, and UI smoke/interaction tests (6 tests). |
+| `src/audio/__tests__/audioEngine.test.ts` | Unit tests for `liveSync`, `staticSfx`, `mediaSession`, and `useRadioEngine` (10 tests). |
 | `public/_headers` | Cloudflare Pages security headers, immutable caching for `/assets/*` & `/icons/*`, `no-cache` for `/sw.js` & `/manifest.webmanifest`. |
 | `public/_redirects` | Cloudflare Pages SPA fallback (`/* /index.html 200`). |
 | `vite.config.ts` | Vite + Tailwind v4 + Vitest (`jsdom`) + `vite-plugin-pwa` config. Keeps `.opus`/`.m4a` streams `NetworkOnly` in Workbox so large streams never fill browser cache. |
